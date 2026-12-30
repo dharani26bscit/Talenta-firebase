@@ -9,6 +9,7 @@ import 'package:talenta/models/learn_request.dart';
 import 'package:talenta/models/skill_item.dart';
 import 'package:talenta/models/user_profile.dart';
 import 'package:talenta/services/firestore_collections.dart';
+import 'package:talenta/screens/create_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
@@ -141,7 +142,7 @@ void main() {
       matching: find.text('Create'),
     ));
     await tester.pump();
-    expect(find.text('New Listing'), findsOneWidget);
+    expect(find.text('Submit a Skill'), findsOneWidget);
 
     // Switch to Request.
     await tester.tap(find.descendant(
@@ -520,5 +521,44 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Mobile UI Workshop'), findsOneWidget);
+  });
+
+  testWidgets('CreateScreen validates skill title and description and submits', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const CreateScreen(),
+      ),
+    );
+
+    // Empty submit shows validation errors
+    await tester.ensureVisible(find.text('Publish Skill'));
+    await tester.tap(find.text('Publish Skill'));
+    await tester.pump();
+    expect(find.text('Please enter a skill title'), findsOneWidget);
+    expect(find.text('Please enter a description'), findsOneWidget);
+
+    // Select Art category and enter valid title and description
+    await tester.tap(find.text('Art'));
+    await tester.pump();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Skill Title'),
+      'Watercolor Landscapes',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Description'),
+      'Step-by-step watercolor painting techniques for beginners.',
+    );
+
+    await tester.ensureVisible(find.text('Publish Skill'));
+    await tester.tap(find.text('Publish Skill'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Published "Watercolor Landscapes" in Art.'),
+      findsOneWidget,
+    );
   });
 }

@@ -8,3 +8,7 @@ git_commit_-m[RSHIFT]'[BACKSPACE]_[RSHIFT]'prompt16-skill_details[RSHIFT]'
 git_push
 create_users,skills,requests,chats,favorites_and_notification_collections_with_suitable_fields
 git_add_.
+git_commit_-m_[RSHIFT][RSHIFT]'prompt_17-firestore_structure[RSHIFT]'
+git_push
+connect_home,explore,search_and_skill_details_to_firestore_insted[BACKSPACE]ad_of_hardcoded_data
+git_add_.
