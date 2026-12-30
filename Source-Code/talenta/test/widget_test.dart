@@ -100,6 +100,18 @@ void main() {
 
     // Starts on Home tab.
     expect(find.text('Welcome to Talenta'), findsOneWidget);
+    expect(
+      find.text('Search skills, mentors, or opportunities...'),
+      findsOneWidget,
+    );
+    expect(find.text('Skill Categories'), findsOneWidget);
+    expect(find.text('Featured Skills'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Recent Opportunities'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Recent Opportunities'), findsOneWidget);
 
     // Switch to Explore.
     await tester.tap(find.descendant(
