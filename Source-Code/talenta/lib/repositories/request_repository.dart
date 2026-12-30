@@ -1,0 +1,29 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../models/learn_request.dart';
+
+class RequestRepository {
+  RequestRepository({FirebaseFirestore? firestore})
+      : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _firestore;
+
+  CollectionReference<Map<String, dynamic>> get _requests =>
+      _firestore.collection('requests');
+
+  Stream<List<LearnRequest>> watchRequests() {
+    return _requests
+        .snapshots()
+        .map((QuerySnapshot<Map<String, dynamic>> snap) {
+      return snap.docs
+          .map((QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+            return LearnRequest.fromMap(doc.id, doc.data());
+          })
+          .toList();
+    });
+  }
+
+  Future<void> createRequest(LearnRequest request) async {
+    await _requests.add(request.toMap());
+  }
+}

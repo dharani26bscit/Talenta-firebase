@@ -6,6 +6,7 @@ import 'package:talenta/models/skill_item.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/signup_screen.dart';
+import 'package:talenta/screens/skill_detail_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
 import 'package:talenta/widgets/skill_card.dart';
 
@@ -353,5 +354,44 @@ void main() {
           tester.getTopLeft(find.text('Zebra Sketching')).dx,
       isTrue,
     );
+  });
+
+  testWidgets(
+      'SkillDetailScreen displays description, mentor profile, category, rating, and Request to Learn',
+      (WidgetTester tester) async {
+    const SkillItem skill = SkillItem(
+      id: 'skill-1',
+      title: 'Flutter Architecture',
+      mentorName: 'Aarav Menon',
+      category: 'Technology',
+      rating: 4.9,
+      description: 'Master state management, clean layers, and Firebase.',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const SkillDetailScreen(skill: skill),
+      ),
+    );
+
+    expect(find.text('Flutter Architecture'), findsOneWidget);
+    expect(find.text('Aarav Menon'), findsOneWidget);
+    expect(find.text('Technology'), findsOneWidget);
+    expect(find.text('4.9'), findsOneWidget);
+    expect(
+      find.text('Master state management, clean layers, and Firebase.'),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Request to Learn'));
+    await tester.tap(find.text('Request to Learn'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Send Request'), findsOneWidget);
+    await tester.tap(find.text('Send Request'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Request Sent'), findsOneWidget);
   });
 }

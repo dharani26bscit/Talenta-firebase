@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/skill_card.dart';
+import 'skill_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -302,7 +304,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     category: skill.category,
                     rating: skill.rating,
                     imageIcon: skill.icon,
-                    onTap: () => widget.onNavigateToTab(1),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SkillDetailScreen(
+                            skill: SkillItem(
+                              id: 'featured-$index',
+                              title: skill.title,
+                              mentorName: skill.mentor,
+                              category: skill.category,
+                              rating: skill.rating,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   );
                 },
               ),

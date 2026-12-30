@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/skill_item.dart';
 import '../repositories/skill_repository.dart';
 import '../widgets/skill_card.dart';
+import 'skill_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({
@@ -46,57 +47,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   void _showSkillDetails(SkillItem skill) {
-    final ThemeData theme = Theme.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (BuildContext sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Chip(label: Text(skill.category)),
-                  const SizedBox(width: 8),
-                  Chip(
-                    avatar: const Icon(
-                      Icons.star_rounded,
-                      size: 16,
-                      color: Colors.amber,
-                    ),
-                    label: Text(skill.rating.toStringAsFixed(1)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(skill.title, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 6),
-              Text(
-                'Mentor: ${skill.mentorName}',
-                style: theme.textTheme.titleMedium,
-              ),
-              if (skill.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(
-                  skill.description,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ],
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Close'),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SkillDetailScreen(skill: skill),
+      ),
     );
   }
 
