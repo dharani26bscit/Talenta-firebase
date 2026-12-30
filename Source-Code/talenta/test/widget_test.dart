@@ -9,6 +9,7 @@ import 'package:talenta/models/chat_thread.dart';
 import 'package:talenta/models/favorite_item.dart';
 import 'package:talenta/models/learn_request.dart';
 import 'package:talenta/models/skill_item.dart';
+import 'package:talenta/models/skill_review.dart';
 import 'package:talenta/models/user_profile.dart';
 import 'package:talenta/providers/request_provider.dart';
 import 'package:talenta/repositories/chat_repository.dart';
@@ -1286,5 +1287,92 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(removed?.skillId, 's1');
+  });
+
+  testWidgets(
+      'Learners can rate and review completed exchanges and mentor profile displays reviews',
+      (WidgetTester tester) async {
+    SkillReview? submittedReview;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: RequestScreen(
+          currentUid: 'u1',
+          currentUserName: 'Maya',
+          requestsStream: Stream.value(const [
+            LearnRequest(
+              id: 'req-done',
+              skillId: 's1',
+              skillTitle: 'Flutter Architecture',
+              mentorName: 'Aarav Menon',
+              mentorId: 'm1',
+              category: 'Technology',
+              learnerUid: 'u1',
+              learnerName: 'Maya',
+              status: 'Completed',
+            ),
+          ]),
+          onSubmitReview: (review) async {
+            submittedReview = review;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Rate & Review'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Review'),
+      'Clear explanations and practical code feedback!',
+    );
+    await tester.tap(find.text('Submit Review'));
+    await tester.pumpAndSettle();
+
+    expect(submittedReview?.rating, 5.0);
+    expect(
+      submittedReview?.comment,
+      'Clear explanations and practical code feedback!',
+    );
+
+    // MentorProfileScreen displays live mentor rating and learner review
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MentorProfileScreen(
+          mentorName: 'Aarav Menon',
+          mentorId: 'm1',
+          reviewsStream: Stream.value([
+            SkillReview(
+              id: 'req-done',
+              requestId: 'req-done',
+              skillId: 's1',
+              skillTitle: 'Flutter Architecture',
+              mentorId: 'm1',
+              mentorName: 'Aarav Menon',
+              learnerUid: 'u1',
+              learnerName: 'Maya',
+              rating: 5.0,
+              comment: 'Clear explanations and practical code feedback!',
+              createdAt: DateTime(2026, 12, 30),
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('5.0 (1 review) • 0 Skills'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Clear explanations and practical code feedback!'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.text('Clear explanations and practical code feedback!'),
+      findsOneWidget,
+    );
   });
 }

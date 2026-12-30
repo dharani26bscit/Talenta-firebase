@@ -8,4 +8,5 @@ class FirestoreCollections {
   static const String chatMessages = 'messages';
   static const String favorites = 'favorites';
   static const String notifications = 'notifications';
+  static const String reviews = 'reviews';
 }

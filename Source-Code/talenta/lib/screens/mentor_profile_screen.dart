@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/learn_request.dart';
 import '../models/skill_item.dart';
+import '../models/skill_review.dart';
 import '../models/user_profile.dart';
 import '../repositories/request_repository.dart';
+import '../repositories/review_repository.dart';
 import '../repositories/skill_repository.dart';
 import '../repositories/user_repository.dart';
 import '../theme/app_theme.dart';
@@ -20,6 +22,7 @@ class MentorProfileScreen extends StatelessWidget {
     this.profileStream,
     this.skillsStream,
     this.opportunitiesStream,
+    this.reviewsStream,
   });
 
   final String mentorName;
@@ -28,6 +31,7 @@ class MentorProfileScreen extends StatelessWidget {
   final Stream<UserProfile?>? profileStream;
   final Stream<List<SkillItem>>? skillsStream;
   final Stream<List<LearnRequest>>? opportunitiesStream;
+  final Stream<List<SkillReview>>? reviewsStream;
 
   Stream<UserProfile?> _resolveProfileStream() {
     if (profileStream != null) return profileStream!;
@@ -47,6 +51,19 @@ class MentorProfileScreen extends StatelessWidget {
     if (opportunitiesStream != null) return opportunitiesStream!;
     if (Firebase.apps.isEmpty) return Stream.value(const <LearnRequest>[]);
     return RequestRepository().watchRequests();
+  }
+
+  Stream<List<SkillReview>> _resolveReviewsStream() {
+    if (reviewsStream != null) return reviewsStream!;
+    if (Firebase.apps.isEmpty) return Stream.value(const <SkillReview>[]);
+    return ReviewRepository().watchAllReviews();
+  }
+
+  bool _matchesMentorReview(SkillReview review) {
+    if (mentorId.isNotEmpty && review.mentorId.isNotEmpty) {
+      return review.mentorId == mentorId;
+    }
+    return review.mentorName.toLowerCase() == mentorName.toLowerCase();
   }
 
   bool _matchesMentorSkill(SkillItem skill) {
@@ -91,14 +108,29 @@ class MentorProfileScreen extends StatelessWidget {
                   .where(_matchesMentorSkill)
                   .toList();
 
-              final double avgRating = offeredSkills.isEmpty
-                  ? 4.8
-                  : offeredSkills
-                          .map((s) => s.rating)
-                          .reduce((a, b) => a + b) /
-                      offeredSkills.length;
+              return StreamBuilder<List<SkillReview>>(
+                stream: _resolveReviewsStream(),
+                builder: (context, reviewsSnap) {
+                  final List<SkillReview> reviews =
+                      (reviewsSnap.data ?? const <SkillReview>[])
+                          .where(_matchesMentorReview)
+                          .toList();
 
-              return ListView(
+                  final double avgRating = reviews.isNotEmpty
+                      ? reviews.map((r) => r.rating).reduce((a, b) => a + b) /
+                          reviews.length
+                      : (offeredSkills.isEmpty
+                          ? 4.8
+                          : offeredSkills
+                                  .map((s) => s.rating)
+                                  .reduce((a, b) => a + b) /
+                              offeredSkills.length);
+
+                  final String ratingText = reviews.isNotEmpty
+                      ? '${avgRating.toStringAsFixed(1)} (${reviews.length} ${reviews.length == 1 ? 'review' : 'reviews'}) • ${offeredSkills.length} ${offeredSkills.length == 1 ? 'Skill' : 'Skills'}'
+                      : '${avgRating.toStringAsFixed(1)} Rating • ${offeredSkills.length} ${offeredSkills.length == 1 ? 'Skill' : 'Skills'}';
+
+                  return ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
                   Container(
@@ -177,7 +209,7 @@ class MentorProfileScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      '${avgRating.toStringAsFixed(1)} Rating • ${offeredSkills.length} ${offeredSkills.length == 1 ? 'Skill' : 'Skills'}',
+                                      ratingText,
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(color: Colors.white),
                                     ),
@@ -303,7 +335,80 @@ class MentorProfileScreen extends StatelessWidget {
                       );
                     },
                   ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Learner Reviews',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  if (reviews.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Text(
+                          'No learner reviews yet.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    )
+                  else
+                    ...reviews.map(
+                      (rev) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      rev.learnerName,
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.star_rounded,
+                                          size: 16,
+                                          color: Colors.amber,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          rev.rating.toStringAsFixed(1),
+                                          style: theme.textTheme.labelMedium,
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                                if (rev.skillTitle.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    rev.skillTitle,
+                                    style: theme.textTheme.labelMedium,
+                                  ),
+                                ],
+                                if (rev.comment.trim().isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    rev.comment,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
+              );
+                },
               );
             },
           );

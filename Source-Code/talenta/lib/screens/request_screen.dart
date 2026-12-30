@@ -2,8 +2,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/learn_request.dart';
+import '../models/skill_review.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/request_repository.dart';
+import '../repositories/review_repository.dart';
 import 'chats_screen.dart';
 
 class RequestScreen extends StatefulWidget {
@@ -12,6 +14,7 @@ class RequestScreen extends StatefulWidget {
     this.requestsStream,
     this.onCreateRequest,
     this.onUpdateStatus,
+    this.onSubmitReview,
     this.currentUid,
     this.currentUserName,
   });
@@ -19,6 +22,7 @@ class RequestScreen extends StatefulWidget {
   final Stream<List<LearnRequest>>? requestsStream;
   final Future<void> Function(LearnRequest request)? onCreateRequest;
   final Future<void> Function(String requestId, String status)? onUpdateStatus;
+  final Future<void> Function(SkillReview review)? onSubmitReview;
   final String? currentUid;
   final String? currentUserName;
 
@@ -120,6 +124,56 @@ class _RequestScreenState extends State<RequestScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Unable to update request status.')),
+      );
+    }
+  }
+
+  Future<void> _rateAndReview(
+    LearnRequest req,
+    String uid,
+    String userName,
+  ) async {
+    final ({double rating, String comment})? result =
+        await showDialog<({double rating, String comment})>(
+      context: context,
+      builder: (_) => _RateReviewDialog(
+        skillTitle: req.skillTitle,
+        mentorName: req.mentorName,
+      ),
+    );
+
+    if (result == null || !mounted) return;
+
+    final SkillReview review = SkillReview(
+      id: req.id,
+      requestId: req.id,
+      skillId: req.skillId,
+      skillTitle: req.skillTitle,
+      mentorId: req.mentorId,
+      mentorName: req.mentorName,
+      learnerUid: uid.isNotEmpty ? uid : req.learnerUid,
+      learnerName: userName.isNotEmpty ? userName : req.learnerName,
+      rating: result.rating,
+      comment: result.comment,
+      createdAt: DateTime.now(),
+    );
+
+    try {
+      if (widget.onSubmitReview != null) {
+        await widget.onSubmitReview!(review);
+      } else if (Firebase.apps.isNotEmpty) {
+        await ReviewRepository().submitReview(review);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Submitted ${result.rating.toStringAsFixed(0)}★ review for ${req.mentorName}.'),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not submit review.')),
       );
     }
   }
@@ -246,6 +300,8 @@ class _RequestScreenState extends State<RequestScreen> {
                           actorUid: uid,
                           actorName: userName,
                         ),
+                        onRateAndReview: (req) =>
+                            _rateAndReview(req, uid, userName),
                       ),
                       _RequestList(
                         requests: received,
@@ -282,6 +338,7 @@ class _RequestList extends StatelessWidget {
     required this.currentUserName,
     required this.onOpenNewRequest,
     required this.onUpdateStatus,
+    this.onRateAndReview,
   });
 
   final List<LearnRequest> requests;
@@ -291,6 +348,7 @@ class _RequestList extends StatelessWidget {
   final String currentUserName;
   final VoidCallback onOpenNewRequest;
   final void Function(LearnRequest req, RequestStatus status) onUpdateStatus;
+  final ValueChanged<LearnRequest>? onRateAndReview;
 
   @override
   Widget build(BuildContext context) {
@@ -344,6 +402,10 @@ class _RequestList extends StatelessWidget {
           uid: currentUid,
           userName: currentUserName,
         );
+        final bool canReview = !isReceivedTab &&
+            req.statusEnum == RequestStatus.completed &&
+            (currentUid.isEmpty || req.isLearner(currentUid)) &&
+            onRateAndReview != null;
 
         return Card(
           child: Padding(
@@ -388,7 +450,7 @@ class _RequestList extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(req.note, style: theme.textTheme.bodyMedium),
                 ],
-                if (canDecide || canComplete) ...[
+                if (canDecide || canComplete || canReview) ...[
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
@@ -411,6 +473,12 @@ class _RequestList extends StatelessWidget {
                               onUpdateStatus(req, RequestStatus.completed),
                           icon: const Icon(Icons.task_alt_rounded, size: 18),
                           label: const Text('Mark Completed'),
+                        )
+                      else if (canReview)
+                        FilledButton.tonalIcon(
+                          onPressed: () => onRateAndReview!(req),
+                          icon: const Icon(Icons.star_outline_rounded, size: 18),
+                          label: const Text('Rate & Review'),
                         ),
                     ],
                   ),
@@ -566,6 +634,91 @@ class _NewSkillRequestDialogState extends State<_NewSkillRequestDialog> {
             }
           },
           child: const Text('Submit'),
+        ),
+      ],
+    );
+  }
+}
+
+
+class _RateReviewDialog extends StatefulWidget {
+  const _RateReviewDialog({
+    required this.skillTitle,
+    required this.mentorName,
+  });
+
+  final String skillTitle;
+  final String mentorName;
+
+  @override
+  State<_RateReviewDialog> createState() => _RateReviewDialogState();
+}
+
+class _RateReviewDialogState extends State<_RateReviewDialog> {
+  final TextEditingController _commentController = TextEditingController();
+  int _selectedStars = 5;
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return AlertDialog(
+      title: const Text('Rate & Review'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'How was "${widget.skillTitle}" with ${widget.mentorName}?',
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List<Widget>.generate(5, (index) {
+                final int star = index + 1;
+                final bool filled = star <= _selectedStars;
+                return IconButton(
+                  tooltip: '$star stars',
+                  onPressed: () => setState(() => _selectedStars = star),
+                  icon: Icon(
+                    filled ? Icons.star_rounded : Icons.star_border_rounded,
+                    color: Colors.amber,
+                    size: 30,
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _commentController,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Review',
+                hintText: 'Share what you learned or appreciated...',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop((
+            rating: _selectedStars.toDouble(),
+            comment: _commentController.text.trim(),
+          )),
+          child: const Text('Submit Review'),
         ),
       ],
     );
