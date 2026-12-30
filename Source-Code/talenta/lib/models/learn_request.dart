@@ -1,5 +1,31 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+enum RequestStatus {
+  pending('Pending'),
+  accepted('Accepted'),
+  rejected('Rejected'),
+  completed('Completed');
+
+  const RequestStatus(this.label);
+  final String label;
+
+  static RequestStatus fromString(String value) {
+    switch (value.trim().toLowerCase()) {
+      case 'accepted':
+      case 'approved':
+        return RequestStatus.accepted;
+      case 'rejected':
+      case 'declined':
+        return RequestStatus.rejected;
+      case 'completed':
+        return RequestStatus.completed;
+      case 'pending':
+      default:
+        return RequestStatus.pending;
+    }
+  }
+}
+
 class LearnRequest {
   const LearnRequest({
     required this.id,
@@ -28,6 +54,58 @@ class LearnRequest {
   final String preferredMethod;
   final String status;
   final DateTime? createdAt;
+
+  RequestStatus get statusEnum => RequestStatus.fromString(status);
+
+  bool isMentor({required String uid, required String userName}) {
+    if (uid.isNotEmpty && mentorId == uid) return true;
+    if (userName.trim().isNotEmpty &&
+        mentorName.toLowerCase() == userName.trim().toLowerCase()) {
+      return true;
+    }
+    return false;
+  }
+
+  bool isLearner(String uid) => uid.isNotEmpty && learnerUid == uid;
+
+  bool canAcceptOrReject({required String uid, required String userName}) {
+    return statusEnum == RequestStatus.pending &&
+        isMentor(uid: uid, userName: userName);
+  }
+
+  bool canMarkCompleted({required String uid, required String userName}) {
+    return statusEnum == RequestStatus.accepted &&
+        (isMentor(uid: uid, userName: userName) || isLearner(uid));
+  }
+
+  bool canTransitionTo(RequestStatus next) {
+    switch (statusEnum) {
+      case RequestStatus.pending:
+        return next == RequestStatus.accepted || next == RequestStatus.rejected;
+      case RequestStatus.accepted:
+        return next == RequestStatus.completed;
+      case RequestStatus.rejected:
+      case RequestStatus.completed:
+        return false;
+    }
+  }
+
+  bool isAuthorizedForTransition({
+    required RequestStatus next,
+    required String actorUid,
+    required String actorName,
+  }) {
+    if (!canTransitionTo(next)) return false;
+    switch (next) {
+      case RequestStatus.accepted:
+      case RequestStatus.rejected:
+        return canAcceptOrReject(uid: actorUid, userName: actorName);
+      case RequestStatus.completed:
+        return canMarkCompleted(uid: actorUid, userName: actorName);
+      case RequestStatus.pending:
+        return false;
+    }
+  }
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{

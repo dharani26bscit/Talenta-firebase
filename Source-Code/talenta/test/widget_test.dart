@@ -925,7 +925,7 @@ void main() {
     await tester.tap(find.text('Accept'));
     await tester.pumpAndSettle();
     expect(updatedId, 'r2');
-    expect(updatedStatus, 'Approved');
+    expect(updatedStatus, 'Accepted');
 
     // Create a new request from AppBar
     await tester.tap(find.byIcon(Icons.add_circle_outline));
@@ -943,5 +943,75 @@ void main() {
 
     expect(created?.skillTitle, 'Conversational Spanish');
     expect(created?.preferredMethod, 'Video Call');
+  });
+
+  test('LearnRequest enforces authorized status transitions', () {
+    const LearnRequest pendingReq = LearnRequest(
+      id: 'r1',
+      skillId: 's1',
+      skillTitle: 'Flutter',
+      mentorName: 'Aarav',
+      mentorId: 'mentor-1',
+      category: 'Technology',
+      learnerUid: 'learner-1',
+      learnerName: 'Maya',
+      status: 'Pending',
+    );
+
+    // Only mentor can accept or reject Pending requests
+    expect(
+      pendingReq.isAuthorizedForTransition(
+        next: RequestStatus.accepted,
+        actorUid: 'mentor-1',
+        actorName: 'Aarav',
+      ),
+      isTrue,
+    );
+    expect(
+      pendingReq.isAuthorizedForTransition(
+        next: RequestStatus.rejected,
+        actorUid: 'learner-1',
+        actorName: 'Maya',
+      ),
+      isFalse,
+    );
+    expect(
+      pendingReq.isAuthorizedForTransition(
+        next: RequestStatus.completed,
+        actorUid: 'mentor-1',
+        actorName: 'Aarav',
+      ),
+      isFalse,
+    );
+
+    const LearnRequest acceptedReq = LearnRequest(
+      id: 'r1',
+      skillId: 's1',
+      skillTitle: 'Flutter',
+      mentorName: 'Aarav',
+      mentorId: 'mentor-1',
+      category: 'Technology',
+      learnerUid: 'learner-1',
+      learnerName: 'Maya',
+      status: 'Accepted',
+    );
+
+    // Mentor or learner can mark Accepted as Completed, outsiders cannot
+    expect(
+      acceptedReq.isAuthorizedForTransition(
+        next: RequestStatus.completed,
+        actorUid: 'learner-1',
+        actorName: 'Maya',
+      ),
+      isTrue,
+    );
+    expect(
+      acceptedReq.isAuthorizedForTransition(
+        next: RequestStatus.completed,
+        actorUid: 'stranger-1',
+        actorName: 'Stranger',
+      ),
+      isFalse,
+    );
   });
 }

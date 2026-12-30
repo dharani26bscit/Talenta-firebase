@@ -28,6 +28,14 @@ class RequestScreen extends StatefulWidget {
 class _RequestScreenState extends State<RequestScreen> {
   String _filter = 'All';
 
+  static const List<String> _filters = [
+    'All',
+    'Pending',
+    'Accepted',
+    'Rejected',
+    'Completed',
+  ];
+
   Stream<List<LearnRequest>> _resolveStream() {
     if (widget.requestsStream != null) return widget.requestsStream!;
     if (Firebase.apps.isEmpty) return Stream.value(const <LearnRequest>[]);
@@ -72,19 +80,40 @@ class _RequestScreenState extends State<RequestScreen> {
     }
   }
 
-  Future<void> _updateStatus(LearnRequest req, String status) async {
+  Future<void> _updateStatus({
+    required LearnRequest req,
+    required RequestStatus nextStatus,
+    required String actorUid,
+    required String actorName,
+  }) async {
+    if (!req.isAuthorizedForTransition(
+      next: nextStatus,
+      actorUid: actorUid,
+      actorName: actorName,
+    )) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('You are not authorized to perform this update.'),
+        ),
+      );
+      return;
+    }
+
     try {
       if (widget.onUpdateStatus != null) {
-        await widget.onUpdateStatus!(req.id, status);
+        await widget.onUpdateStatus!(req.id, nextStatus.label);
       } else if (Firebase.apps.isNotEmpty) {
         await RequestRepository().updateRequestStatus(
-          requestId: req.id,
-          status: status,
+          request: req,
+          nextStatus: nextStatus,
+          actorUid: actorUid,
+          actorName: actorName,
         );
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Request marked as $status.')),
+        SnackBar(content: Text('Request marked as ${nextStatus.label}.')),
       );
     } catch (_) {
       if (!mounted) return;
@@ -96,16 +125,16 @@ class _RequestScreenState extends State<RequestScreen> {
 
   bool _isSentByMe(LearnRequest req, String uid) {
     if (uid.isEmpty) return true;
-    return req.learnerUid == uid;
+    return req.isLearner(uid);
   }
 
   bool _isReceivedByMe(LearnRequest req, String uid, String name) {
-    if (uid.isNotEmpty && req.mentorId == uid) return true;
-    if (name.isNotEmpty &&
-        req.mentorName.toLowerCase() == name.toLowerCase()) {
-      return true;
-    }
-    return false;
+    return req.isMentor(uid: uid, userName: name);
+  }
+
+  bool _matchesFilter(LearnRequest req) {
+    if (_filter == 'All') return true;
+    return req.statusEnum.label == _filter;
   }
 
   @override
@@ -142,17 +171,21 @@ class _RequestScreenState extends State<RequestScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: Row(
-                children: ['All', 'Pending', 'Approved'].map((status) {
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
+              child: SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _filters.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final String status = _filters[index];
+                    return ChoiceChip(
                       label: Text(status),
                       selected: _filter == status,
                       onSelected: (_) => setState(() => _filter = status),
-                    ),
-                  );
-                }).toList(),
+                    );
+                  },
+                ),
               ),
             ),
             Expanded(
@@ -178,14 +211,12 @@ class _RequestScreenState extends State<RequestScreen> {
 
                   final List<LearnRequest> all = snapshot.data ?? const [];
                   final List<LearnRequest> sent = all
-                      .where((r) =>
-                          _isSentByMe(r, uid) &&
-                          (_filter == 'All' || r.status == _filter))
+                      .where((r) => _isSentByMe(r, uid) && _matchesFilter(r))
                       .toList();
                   final List<LearnRequest> received = all
                       .where((r) =>
                           _isReceivedByMe(r, uid, userName) &&
-                          (_filter == 'All' || r.status == _filter))
+                          _matchesFilter(r))
                       .toList();
 
                   return TabBarView(
@@ -194,15 +225,29 @@ class _RequestScreenState extends State<RequestScreen> {
                         requests: sent,
                         emptyTitle: 'No sent requests yet.',
                         isReceivedTab: false,
+                        currentUid: uid,
+                        currentUserName: userName,
                         onOpenNewRequest: _openNewRequestDialog,
-                        onUpdateStatus: _updateStatus,
+                        onUpdateStatus: (req, next) => _updateStatus(
+                          req: req,
+                          nextStatus: next,
+                          actorUid: uid,
+                          actorName: userName,
+                        ),
                       ),
                       _RequestList(
                         requests: received,
                         emptyTitle: 'No received requests yet.',
                         isReceivedTab: true,
+                        currentUid: uid,
+                        currentUserName: userName,
                         onOpenNewRequest: _openNewRequestDialog,
-                        onUpdateStatus: _updateStatus,
+                        onUpdateStatus: (req, next) => _updateStatus(
+                          req: req,
+                          nextStatus: next,
+                          actorUid: uid,
+                          actorName: userName,
+                        ),
                       ),
                     ],
                   );
@@ -221,6 +266,8 @@ class _RequestList extends StatelessWidget {
     required this.requests,
     required this.emptyTitle,
     required this.isReceivedTab,
+    required this.currentUid,
+    required this.currentUserName,
     required this.onOpenNewRequest,
     required this.onUpdateStatus,
   });
@@ -228,8 +275,10 @@ class _RequestList extends StatelessWidget {
   final List<LearnRequest> requests;
   final String emptyTitle;
   final bool isReceivedTab;
+  final String currentUid;
+  final String currentUserName;
   final VoidCallback onOpenNewRequest;
-  final void Function(LearnRequest req, String status) onUpdateStatus;
+  final void Function(LearnRequest req, RequestStatus status) onUpdateStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -275,6 +324,15 @@ class _RequestList extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final LearnRequest req = requests[index];
+        final bool canDecide = req.canAcceptOrReject(
+          uid: currentUid,
+          userName: currentUserName,
+        );
+        final bool canComplete = req.canMarkCompleted(
+          uid: currentUid,
+          userName: currentUserName,
+        );
+
         return Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -311,27 +369,37 @@ class _RequestList extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Chip(label: Text(req.status)),
+                    Chip(label: Text(req.statusEnum.label)),
                   ],
                 ),
                 if (req.note.trim().isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Text(req.note, style: theme.textTheme.bodyMedium),
                 ],
-                if (isReceivedTab && req.status == 'Pending') ...[
+                if (canDecide || canComplete) ...[
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      OutlinedButton(
-                        onPressed: () => onUpdateStatus(req, 'Declined'),
-                        child: const Text('Decline'),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: () => onUpdateStatus(req, 'Approved'),
-                        child: const Text('Accept'),
-                      ),
+                      if (canDecide) ...[
+                        OutlinedButton(
+                          onPressed: () =>
+                              onUpdateStatus(req, RequestStatus.rejected),
+                          child: const Text('Reject'),
+                        ),
+                        const SizedBox(width: 8),
+                        FilledButton(
+                          onPressed: () =>
+                              onUpdateStatus(req, RequestStatus.accepted),
+                          child: const Text('Accept'),
+                        ),
+                      ] else if (canComplete)
+                        FilledButton.tonalIcon(
+                          onPressed: () =>
+                              onUpdateStatus(req, RequestStatus.completed),
+                          icon: const Icon(Icons.task_alt_rounded, size: 18),
+                          label: const Text('Mark Completed'),
+                        ),
                     ],
                   ),
                 ],

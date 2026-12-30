@@ -29,11 +29,24 @@ class RequestRepository {
   }
 
   Future<void> updateRequestStatus({
-    required String requestId,
-    required String status,
+    required LearnRequest request,
+    required RequestStatus nextStatus,
+    required String actorUid,
+    required String actorName,
   }) async {
-    await _requests.doc(requestId).update(<String, dynamic>{
-      'status': status,
+    if (!request.isAuthorizedForTransition(
+      next: nextStatus,
+      actorUid: actorUid,
+      actorName: actorName,
+    )) {
+      throw StateError(
+        'Unauthorized or invalid status transition from ${request.status} to ${nextStatus.label}.',
+      );
+    }
+
+    await _requests.doc(request.id).update(<String, dynamic>{
+      'status': nextStatus.label,
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 }
