@@ -14,6 +14,7 @@ import '../theme/app_theme.dart';
 import 'edit_profile_screen.dart';
 import 'login_screen.dart';
 import 'my_skills_screen.dart';
+import 'saved_skills_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
@@ -292,6 +293,23 @@ class ProfileScreen extends StatelessWidget {
                         Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => const MySkillsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: Icon(
+                        Icons.favorite_outline,
+                        color: colorScheme.secondary,
+                      ),
+                      title: const Text('Saved Skills'),
+                      subtitle: const Text('Your favorite skills in Firestore'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const SavedSkillsScreen(),
                           ),
                         );
                       },

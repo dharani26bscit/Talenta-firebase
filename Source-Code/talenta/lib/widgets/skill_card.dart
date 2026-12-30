@@ -11,6 +11,8 @@ class SkillCard extends StatelessWidget {
     required this.rating,
     this.imageIcon = Icons.auto_awesome,
     this.width,
+    this.isFavorite = false,
+    this.onToggleFavorite,
     this.onTap,
   });
 
@@ -20,6 +22,8 @@ class SkillCard extends StatelessWidget {
   final double rating;
   final IconData imageIcon;
   final double? width;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
   final VoidCallback? onTap;
 
   @override
@@ -60,6 +64,30 @@ class SkillCard extends StatelessWidget {
                         color: Colors.white.withValues(alpha: 0.92),
                       ),
                     ),
+                    if (onToggleFavorite != null)
+                      Positioned(
+                        top: 6,
+                        left: 6,
+                        child: IconButton(
+                          tooltip: isFavorite
+                              ? 'Remove from saved'
+                              : 'Save skill',
+                          onPressed: onToggleFavorite,
+                          style: IconButton.styleFrom(
+                            backgroundColor:
+                                Colors.black.withValues(alpha: 0.3),
+                            minimumSize: const Size(32, 32),
+                            padding: const EdgeInsets.all(6),
+                          ),
+                          icon: Icon(
+                            isFavorite
+                                ? Icons.favorite_rounded
+                                : Icons.favorite_border_rounded,
+                            size: 18,
+                            color: isFavorite ? Colors.redAccent : Colors.white,
+                          ),
+                        ),
+                      ),
                     Positioned(
                       top: 10,
                       right: 10,

@@ -1,7 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/favorite_item.dart';
 import '../models/skill_item.dart';
+import '../providers/auth_provider.dart';
+import '../repositories/favorite_repository.dart';
 import '../repositories/skill_repository.dart';
 import '../widgets/skill_card.dart';
 import 'skill_detail_screen.dart';
@@ -23,6 +26,39 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String _selectedCategory = 'All';
   String _query = '';
   SkillSortOrder _sortOrder = SkillSortOrder.newest;
+  final Set<String> _favoriteIds = <String>{};
+
+  Future<void> _toggleFavorite(SkillItem skill) async {
+    final bool currentlyFavorite = _favoriteIds.contains(skill.id);
+    setState(() {
+      if (currentlyFavorite) {
+        _favoriteIds.remove(skill.id);
+      } else {
+        _favoriteIds.add(skill.id);
+      }
+    });
+
+    if (Firebase.apps.isNotEmpty) {
+      final String uid = AuthScope.maybeOf(context)?.user?.uid ?? 'guest';
+      final FavoriteRepository repo = FavoriteRepository();
+      if (currentlyFavorite) {
+        await repo.removeFavorite(userId: uid, skillId: skill.id);
+      } else {
+        await repo.addFavorite(
+          FavoriteItem(
+            id: '${uid}_${skill.id}',
+            userId: uid,
+            skillId: skill.id,
+            skillTitle: skill.title,
+            mentorName: skill.mentorName,
+            category: skill.category,
+            rating: skill.rating,
+            createdAt: DateTime.now(),
+          ),
+        );
+      }
+    }
+  }
 
   static const List<({String label, IconData icon})> _categories = [
     (label: 'All', icon: Icons.apps_rounded),
@@ -306,6 +342,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 rating: skill.rating,
                                 imageIcon:
                                     SkillItem.iconForCategory(skill.category),
+                                isFavorite: _favoriteIds.contains(skill.id),
+                                onToggleFavorite: () => _toggleFavorite(skill),
                                 onTap: () => _showSkillDetails(skill),
                               );
                             },

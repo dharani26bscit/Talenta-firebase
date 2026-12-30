@@ -14,3 +14,7 @@ git_add_.
 git_commit_-m_[RSHIFT]'prompt29-cjat_creation[RSHIFT]'
 git_push
 create_a_modern_chat_screen_with_modern_chat_bubbles[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]message_,timestamps,sender_details_and_message_inputsgit_add_.
+git_commit_-m_[RSHIFT]'prompt30-chat_interface[RSHIFT]'
+git_pusg[BACKSPACE]h
+implement_realtime_message_sending_and_receiving_using_firestore_with_chat_history
+git_add_.

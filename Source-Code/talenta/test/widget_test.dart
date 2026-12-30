@@ -24,6 +24,7 @@ import 'package:talenta/screens/mentor_profile_screen.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
 import 'package:talenta/screens/profile_screen.dart';
 import 'package:talenta/screens/request_screen.dart';
+import 'package:talenta/screens/saved_skills_screen.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/screens/skill_detail_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
@@ -1247,5 +1248,43 @@ void main() {
     controller.add(List<ChatMessage>.from(history));
     await tester.pumpAndSettle();
     expect(find.text('Let us start tomorrow at 10 AM.'), findsOneWidget);
+  });
+
+  testWidgets('SavedSkillsScreen displays saved skills and removes favorites', (
+    WidgetTester tester,
+  ) async {
+    FavoriteItem? removed;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: SavedSkillsScreen(
+          favoritesStream: Stream.value([
+            FavoriteItem(
+              id: 'u1_s1',
+              userId: 'u1',
+              skillId: 's1',
+              skillTitle: 'Flutter State Management',
+              mentorName: 'Aarav Menon',
+              category: 'Technology',
+              rating: 4.9,
+              createdAt: DateTime(2026, 12, 30),
+            ),
+          ]),
+          onRemoveFavorite: (item) async {
+            removed = item;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Flutter State Management'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.favorite_rounded));
+    await tester.pumpAndSettle();
+
+    expect(removed?.skillId, 's1');
   });
 }
