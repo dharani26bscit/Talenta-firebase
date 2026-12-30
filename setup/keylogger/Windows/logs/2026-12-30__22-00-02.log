@@ -32,3 +32,7 @@ git_commit_-m_[RSHIFT]'prompt21-profile[RSHIFT]'
 git_push
 allow_users_to_update_their_name,bio,and_skill_ifor[BACKSPACE][BACKSPACE][BACKSPACE]nformation_and_save_changes_to_firestore
 git_add_.
+git_commit_-m_[RSHIFT]'pto[BACKSPACE][BACKSPACE]rompt_22-edit_profile[RSHIFT]'
+git_push
+display_public_mentor_profiles_with_bio,offered_skills,ratings_and_available_opportunities
+git_add_.

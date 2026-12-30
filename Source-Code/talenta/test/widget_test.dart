@@ -13,6 +13,7 @@ import 'package:talenta/screens/create_screen.dart';
 import 'package:talenta/screens/edit_profile_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
+import 'package:talenta/screens/learning_request_form_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/mentor_profile_screen.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
@@ -400,8 +401,13 @@ void main() {
     await tester.tap(find.text('Request to Learn'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Send Request'), findsOneWidget);
-    await tester.tap(find.text('Send Request'));
+    expect(find.text('Learning Request'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Message'),
+      'I would love to learn Flutter architecture on weekends.',
+    );
+    await tester.ensureVisible(find.text('Submit Request'));
+    await tester.tap(find.text('Submit Request'));
     await tester.pumpAndSettle();
 
     expect(find.text('Request Sent'), findsOneWidget);
@@ -803,5 +809,55 @@ void main() {
     );
     expect(find.text('Available Opportunities'), findsOneWidget);
     expect(find.text('Weekend App Sprint'), findsOneWidget);
+  });
+
+  testWidgets(
+      'LearningRequestFormScreen validates message and saves preferred learning method',
+      (WidgetTester tester) async {
+    LearnRequest? submitted;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LearningRequestFormScreen(
+          skill: const SkillItem(
+            id: 's1',
+            title: 'Flutter Architecture',
+            mentorName: 'Aarav Menon',
+            category: 'Technology',
+            rating: 4.9,
+          ),
+          onSubmitRequest: (req) async {
+            submitted = req;
+          },
+        ),
+      ),
+    );
+
+    // Empty submit triggers message validation
+    await tester.ensureVisible(find.text('Submit Request'));
+    await tester.tap(find.text('Submit Request'));
+    await tester.pump();
+    expect(
+      find.text('Please enter a message for the mentor'),
+      findsOneWidget,
+    );
+
+    // Select In-Person and enter valid message
+    await tester.tap(find.text('In-Person'));
+    await tester.pump();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Message'),
+      'Looking for weekly hands-on mentoring sessions.',
+    );
+    await tester.ensureVisible(find.text('Submit Request'));
+    await tester.tap(find.text('Submit Request'));
+    await tester.pumpAndSettle();
+
+    expect(submitted?.preferredMethod, 'In-Person');
+    expect(
+      submitted?.note,
+      'Looking for weekly hands-on mentoring sessions.',
+    );
   });
 }

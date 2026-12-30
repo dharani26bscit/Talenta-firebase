@@ -2,12 +2,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/favorite_item.dart';
-import '../models/learn_request.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/favorite_repository.dart';
-import '../repositories/request_repository.dart';
 import '../theme/app_theme.dart';
+import 'learning_request_form_screen.dart';
 import 'mentor_profile_screen.dart';
 
 class SkillDetailScreen extends StatefulWidget {
@@ -23,7 +22,6 @@ class SkillDetailScreen extends StatefulWidget {
 }
 
 class _SkillDetailScreenState extends State<SkillDetailScreen> {
-  bool _isSubmitting = false;
   bool _requestSent = false;
   bool _isFavorite = false;
 
@@ -67,96 +65,14 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
   }
 
   Future<void> _requestToLearn() async {
-    final TextEditingController noteController = TextEditingController();
-    final String? note = await showDialog<String>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: const Text('Request to Learn'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Send a learning request to ${widget.skill.mentorName} for "${widget.skill.title}".',
-                style: Theme.of(dialogContext).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: noteController,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Message (optional)',
-                  hintText: 'Share your goals or preferred schedule...',
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(noteController.text.trim()),
-              child: const Text('Send Request'),
-            ),
-          ],
-        );
-      },
+    final bool? sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => LearningRequestFormScreen(skill: widget.skill),
+      ),
     );
-    noteController.dispose();
 
-    if (note == null || !mounted) return;
-
-    setState(() => _isSubmitting = true);
-    try {
-      if (Firebase.apps.isNotEmpty) {
-        final AppAuthProvider? auth = AuthScope.maybeOf(context);
-        final String learnerUid = auth?.user?.uid ?? 'guest';
-        final String learnerName =
-            auth?.profile?.name.trim().isNotEmpty == true
-                ? auth!.profile!.name.trim()
-                : (auth?.user?.displayName?.trim().isNotEmpty == true
-                    ? auth!.user!.displayName!.trim()
-                    : 'Talenta Learner');
-
-        await RequestRepository().createRequest(
-          LearnRequest(
-            id: '',
-            skillId: widget.skill.id,
-            skillTitle: widget.skill.title,
-            mentorName: widget.skill.mentorName,
-            category: widget.skill.category,
-            learnerUid: learnerUid,
-            learnerName: learnerName,
-            note: note,
-            createdAt: DateTime.now(),
-          ),
-        );
-      }
-
-      if (!mounted) return;
+    if (sent == true && mounted) {
       setState(() => _requestSent = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Learning request sent to ${widget.skill.mentorName}.',
-          ),
-        ),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not send request. Please try again.'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
     }
   }
 
@@ -363,21 +279,12 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: (_isSubmitting || _requestSent) ? null : _requestToLearn,
-            icon: _isSubmitting
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: colorScheme.onPrimary,
-                    ),
-                  )
-                : Icon(
-                    _requestSent
-                        ? Icons.check_circle_outline
-                        : Icons.school_outlined,
-                  ),
+            onPressed: _requestSent ? null : _requestToLearn,
+            icon: Icon(
+              _requestSent
+                  ? Icons.check_circle_outline
+                  : Icons.school_outlined,
+            ),
             label: Text(
               _requestSent ? 'Request Sent' : 'Request to Learn',
             ),

@@ -10,6 +10,7 @@ class LearnRequest {
     required this.learnerUid,
     required this.learnerName,
     this.note = '',
+    this.preferredMethod = 'Video Call',
     this.status = 'Pending',
     this.createdAt,
   });
@@ -22,6 +23,7 @@ class LearnRequest {
   final String learnerUid;
   final String learnerName;
   final String note;
+  final String preferredMethod;
   final String status;
   final DateTime? createdAt;
 
@@ -34,6 +36,7 @@ class LearnRequest {
       'learnerUid': learnerUid,
       'learnerName': learnerName,
       'note': note,
+      'preferredMethod': preferredMethod,
       'status': status,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
@@ -55,6 +58,7 @@ class LearnRequest {
       learnerUid: (map['learnerUid'] as String?) ?? '',
       learnerName: (map['learnerName'] as String?) ?? 'Talenta Learner',
       note: (map['note'] as String?) ?? '',
+      preferredMethod: (map['preferredMethod'] as String?) ?? 'Video Call',
       status: (map['status'] as String?) ?? 'Pending',
       createdAt: parsedCreatedAt,
     );
