@@ -14,6 +14,7 @@ import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
+import 'package:talenta/screens/profile_screen.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/screens/skill_detail_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
@@ -616,5 +617,63 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(deletedId, 'skill-99');
+  });
+
+  testWidgets(
+      'ProfileScreen displays username, email, bio, skills offered, skills learning, and photo placeholder',
+      (WidgetTester tester) async {
+    final Stream<UserProfile?> profileStream = Stream.value(
+      UserProfile(
+        uid: 'u1',
+        name: 'Aarav Menon',
+        email: 'aarav@talenta.app',
+        createdAt: DateTime(2026, 12, 30),
+        bio: 'Flutter mentor and UI enthusiast.',
+        skillsOffered: const ['Flutter Architecture'],
+        skillsLearning: const ['Digital Illustration'],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProfileScreen(
+          profileStream: profileStream,
+          offeredSkillsStream: Stream.value(const [
+            SkillItem(
+              id: 's1',
+              title: 'Dart Mastery',
+              mentorName: 'Aarav Menon',
+              category: 'Technology',
+              rating: 4.9,
+              ownerId: 'u1',
+            ),
+          ]),
+          learningRequestsStream: Stream.value(const [
+            LearnRequest(
+              id: 'r1',
+              skillId: 's2',
+              skillTitle: 'Acoustic Guitar',
+              mentorName: 'Noah Brooks',
+              category: 'Music',
+              learnerUid: 'u1',
+              learnerName: 'Aarav Menon',
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byIcon(Icons.person_outline), findsOneWidget);
+    expect(find.text('Aarav Menon'), findsOneWidget);
+    expect(find.text('aarav@talenta.app'), findsOneWidget);
+    expect(find.text('Flutter mentor and UI enthusiast.'), findsOneWidget);
+    expect(find.text('Skills Offered'), findsOneWidget);
+    expect(find.text('Flutter Architecture'), findsOneWidget);
+    expect(find.text('Dart Mastery'), findsOneWidget);
+    expect(find.text('Skills Learning'), findsOneWidget);
+    expect(find.text('Digital Illustration'), findsOneWidget);
+    expect(find.text('Acoustic Guitar'), findsOneWidget);
   });
 }
