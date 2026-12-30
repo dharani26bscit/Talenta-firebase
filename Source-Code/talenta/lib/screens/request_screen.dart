@@ -10,10 +10,16 @@ class RequestScreen extends StatefulWidget {
     super.key,
     this.requestsStream,
     this.onCreateRequest,
+    this.onUpdateStatus,
+    this.currentUid,
+    this.currentUserName,
   });
 
   final Stream<List<LearnRequest>>? requestsStream;
   final Future<void> Function(LearnRequest request)? onCreateRequest;
+  final Future<void> Function(String requestId, String status)? onUpdateStatus;
+  final String? currentUid;
+  final String? currentUserName;
 
   @override
   State<RequestScreen> createState() => _RequestScreenState();
@@ -29,12 +35,14 @@ class _RequestScreenState extends State<RequestScreen> {
   }
 
   Future<void> _openNewRequestDialog() async {
+    final AppAuthProvider? auth = AuthScope.maybeOf(context);
     final LearnRequest? created = await showDialog<LearnRequest>(
       context: context,
       builder: (_) => _NewSkillRequestDialog(
-        learnerUid: AuthScope.maybeOf(context)?.user?.uid ?? 'guest',
-        learnerName: AuthScope.maybeOf(context)?.profile?.name ??
-            AuthScope.maybeOf(context)?.user?.displayName ??
+        learnerUid: widget.currentUid ?? auth?.user?.uid ?? 'guest',
+        learnerName: widget.currentUserName ??
+            auth?.profile?.name ??
+            auth?.user?.displayName ??
             'Talenta Learner',
       ),
     );
@@ -64,132 +72,274 @@ class _RequestScreenState extends State<RequestScreen> {
     }
   }
 
+  Future<void> _updateStatus(LearnRequest req, String status) async {
+    try {
+      if (widget.onUpdateStatus != null) {
+        await widget.onUpdateStatus!(req.id, status);
+      } else if (Firebase.apps.isNotEmpty) {
+        await RequestRepository().updateRequestStatus(
+          requestId: req.id,
+          status: status,
+        );
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Request marked as $status.')),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to update request status.')),
+      );
+    }
+  }
+
+  bool _isSentByMe(LearnRequest req, String uid) {
+    if (uid.isEmpty) return true;
+    return req.learnerUid == uid;
+  }
+
+  bool _isReceivedByMe(LearnRequest req, String uid, String name) {
+    if (uid.isNotEmpty && req.mentorId == uid) return true;
+    if (name.isNotEmpty &&
+        req.mentorName.toLowerCase() == name.toLowerCase()) {
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final AppAuthProvider? auth = AuthScope.maybeOf(context);
+    final String uid = widget.currentUid ?? auth?.user?.uid ?? '';
+    final String userName = (widget.currentUserName ??
+            auth?.profile?.name ??
+            auth?.user?.displayName ??
+            '')
+        .trim();
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Request'),
+          actions: [
+            IconButton(
+              tooltip: 'Request a skill',
+              onPressed: _openNewRequestDialog,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Sent'),
+              Tab(text: 'Received'),
+            ],
+          ),
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Row(
+                children: ['All', 'Pending', 'Approved'].map((status) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(status),
+                      selected: _filter == status,
+                      onSelected: (_) => setState(() => _filter = status),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            Expanded(
+              child: StreamBuilder<List<LearnRequest>>(
+                stream: _resolveStream(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting &&
+                      !snapshot.hasData) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          'Unable to load requests from Firestore.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    );
+                  }
+
+                  final List<LearnRequest> all = snapshot.data ?? const [];
+                  final List<LearnRequest> sent = all
+                      .where((r) =>
+                          _isSentByMe(r, uid) &&
+                          (_filter == 'All' || r.status == _filter))
+                      .toList();
+                  final List<LearnRequest> received = all
+                      .where((r) =>
+                          _isReceivedByMe(r, uid, userName) &&
+                          (_filter == 'All' || r.status == _filter))
+                      .toList();
+
+                  return TabBarView(
+                    children: [
+                      _RequestList(
+                        requests: sent,
+                        emptyTitle: 'No sent requests yet.',
+                        isReceivedTab: false,
+                        onOpenNewRequest: _openNewRequestDialog,
+                        onUpdateStatus: _updateStatus,
+                      ),
+                      _RequestList(
+                        requests: received,
+                        emptyTitle: 'No received requests yet.',
+                        isReceivedTab: true,
+                        onOpenNewRequest: _openNewRequestDialog,
+                        onUpdateStatus: _updateStatus,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestList extends StatelessWidget {
+  const _RequestList({
+    required this.requests,
+    required this.emptyTitle,
+    required this.isReceivedTab,
+    required this.onOpenNewRequest,
+    required this.onUpdateStatus,
+  });
+
+  final List<LearnRequest> requests;
+  final String emptyTitle;
+  final bool isReceivedTab;
+  final VoidCallback onOpenNewRequest;
+  final void Function(LearnRequest req, String status) onUpdateStatus;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Request'),
-        actions: [
-          IconButton(
-            tooltip: 'Request a skill',
-            onPressed: _openNewRequestDialog,
-            icon: const Icon(Icons.add_circle_outline),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-            child: Row(
-              children: ['All', 'Pending', 'Approved'].map((status) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(status),
-                    selected: _filter == status,
-                    onSelected: (_) => setState(() => _filter = status),
+    if (requests.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 36,
+                    color: colorScheme.primary,
                   ),
-                );
-              }).toList(),
+                  const SizedBox(height: 12),
+                  Text(emptyTitle, style: theme.textTheme.titleMedium),
+                  if (!isReceivedTab) ...[
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: onOpenNewRequest,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Request a Skill'),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
-          Expanded(
-            child: StreamBuilder<List<LearnRequest>>(
-              stream: _resolveStream(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting &&
-                    !snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+        ),
+      );
+    }
 
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Unable to load requests from Firestore.',
-                        style: theme.textTheme.bodyMedium,
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      itemCount: requests.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final LearnRequest req = requests[index];
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: colorScheme.secondaryContainer,
+                      foregroundColor: colorScheme.onSecondaryContainer,
+                      child: Icon(
+                        isReceivedTab
+                            ? Icons.call_received_rounded
+                            : Icons.call_made_rounded,
                       ),
                     ),
-                  );
-                }
-
-                final List<LearnRequest> all = snapshot.data ?? const [];
-                final List<LearnRequest> visible = all
-                    .where((r) => _filter == 'All' || r.status == _filter)
-                    .toList();
-
-                if (visible.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.inbox_outlined,
-                                size: 36,
-                                color: colorScheme.primary,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                all.isEmpty
-                                    ? 'No learning requests yet.'
-                                    : 'No $_filter requests found.',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 8),
-                              FilledButton.icon(
-                                onPressed: _openNewRequestDialog,
-                                icon: const Icon(Icons.add),
-                                label: const Text('Request a Skill'),
-                              ),
-                            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            req.skillTitle,
+                            style: theme.textTheme.titleMedium,
                           ),
-                        ),
+                          const SizedBox(height: 2),
+                          Text(
+                            isReceivedTab
+                                ? 'From ${req.learnerName} • ${req.preferredMethod}'
+                                : 'Mentor: ${req.mentorName} • ${req.preferredMethod}',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                        ],
                       ),
                     ),
-                  );
-                }
-
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                  itemCount: visible.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final LearnRequest req = visible[index];
-                    return Card(
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: colorScheme.secondaryContainer,
-                          foregroundColor: colorScheme.onSecondaryContainer,
-                          child: const Icon(Icons.school_outlined),
-                        ),
-                        title: Text(req.skillTitle),
-                        subtitle: Text(
-                          '${req.category} • ${req.preferredMethod} • Mentor: ${req.mentorName}',
-                        ),
-                        trailing: Chip(label: Text(req.status)),
+                    Chip(label: Text(req.status)),
+                  ],
+                ),
+                if (req.note.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(req.note, style: theme.textTheme.bodyMedium),
+                ],
+                if (isReceivedTab && req.status == 'Pending') ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      OutlinedButton(
+                        onPressed: () => onUpdateStatus(req, 'Declined'),
+                        child: const Text('Decline'),
                       ),
-                    );
-                  },
-                );
-              },
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => onUpdateStatus(req, 'Approved'),
+                        child: const Text('Accept'),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

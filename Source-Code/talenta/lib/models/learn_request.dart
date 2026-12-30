@@ -6,6 +6,7 @@ class LearnRequest {
     required this.skillId,
     required this.skillTitle,
     required this.mentorName,
+    this.mentorId = '',
     required this.category,
     required this.learnerUid,
     required this.learnerName,
@@ -19,6 +20,7 @@ class LearnRequest {
   final String skillId;
   final String skillTitle;
   final String mentorName;
+  final String mentorId;
   final String category;
   final String learnerUid;
   final String learnerName;
@@ -32,6 +34,7 @@ class LearnRequest {
       'skillId': skillId,
       'skillTitle': skillTitle,
       'mentorName': mentorName,
+      'mentorId': mentorId,
       'category': category,
       'learnerUid': learnerUid,
       'learnerName': learnerName,
@@ -54,6 +57,7 @@ class LearnRequest {
       skillId: (map['skillId'] as String?) ?? '',
       skillTitle: (map['skillTitle'] as String?) ?? 'Skill Request',
       mentorName: (map['mentorName'] as String?) ?? 'Talenta Mentor',
+      mentorId: (map['mentorId'] as String?) ?? '',
       category: (map['category'] as String?) ?? 'Technology',
       learnerUid: (map['learnerUid'] as String?) ?? '',
       learnerName: (map['learnerName'] as String?) ?? 'Talenta Learner',

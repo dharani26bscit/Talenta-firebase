@@ -27,4 +27,13 @@ class RequestRepository {
   Future<void> createRequest(LearnRequest request) async {
     await _requests.add(request.toMap());
   }
+
+  Future<void> updateRequestStatus({
+    required String requestId,
+    required String status,
+  }) async {
+    await _requests.doc(requestId).update(<String, dynamic>{
+      'status': status,
+    });
+  }
 }

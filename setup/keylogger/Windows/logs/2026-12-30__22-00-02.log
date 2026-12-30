@@ -40,3 +40,10 @@ git_commit_-m_[RSHIFT]'prompt_23-mentor_profiles[RSHIFT]'
 git_push
 create_a_learning_reqiest[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]uest_form_with_message_and_preffered_learning_method,saving_data_to_firestore
 git_add_.
+git_commit_-m_[RSHIFT]'prompt24-request_to_learn[RSHIFT]'
+git_push
+allow_users_to_request_skill_rh[BACKSPACE][BACKSPACE]they_wanr_[BACKSPACE][BACKSPACE]t_tp[BACKSPACE]o_learn_and_store_requests_in_firestore
+git_add_.
+pro[BACKSPACE][BACKSPACE][BACKSPACE]git_v[BACKSPACE]comit[BACKSPACE][BACKSPACE]mit_-m_[RSHIFT]'prompt25-request_a_skill[RSHIFT]'
+git_push
+display_sent_request_and_received_request_using_real_firestore_data

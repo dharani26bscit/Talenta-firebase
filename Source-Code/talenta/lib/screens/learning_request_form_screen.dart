@@ -60,6 +60,7 @@ class _LearningRequestFormScreenState extends State<LearningRequestFormScreen> {
         skillId: widget.skill.id,
         skillTitle: widget.skill.title,
         mentorName: widget.skill.mentorName,
+        mentorId: widget.skill.ownerId,
         category: widget.skill.category,
         learnerUid: learnerUid,
         learnerName: learnerName,

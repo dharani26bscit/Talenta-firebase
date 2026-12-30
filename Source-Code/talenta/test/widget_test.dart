@@ -156,7 +156,7 @@ void main() {
       matching: find.text('Request'),
     ));
     await tester.pump();
-    expect(find.text('No learning requests yet.'), findsOneWidget);
+    expect(find.text('No sent requests yet.'), findsOneWidget);
 
     // Switch to Profile.
     await tester.tap(find.descendant(
@@ -862,40 +862,74 @@ void main() {
     );
   });
 
-  testWidgets('RequestScreen displays Firestore requests and lets users request a new skill', (
-    WidgetTester tester,
-  ) async {
+  testWidgets(
+      'RequestScreen displays sent and received requests and allows creating and accepting',
+      (WidgetTester tester) async {
     LearnRequest? created;
+    String? updatedId;
+    String? updatedStatus;
 
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
         home: RequestScreen(
+          currentUid: 'u1',
+          currentUserName: 'Aarav',
           requestsStream: Stream.value(const [
             LearnRequest(
               id: 'r1',
               skillId: 's1',
               skillTitle: 'Flutter Auth Integration',
               mentorName: 'Maya Lin',
+              mentorId: 'u2',
               category: 'Technology',
               learnerUid: 'u1',
               learnerName: 'Aarav',
               preferredMethod: 'Video Call',
             ),
+            LearnRequest(
+              id: 'r2',
+              skillId: 's2',
+              skillTitle: 'Dart Architecture',
+              mentorName: 'Aarav',
+              mentorId: 'u1',
+              category: 'Technology',
+              learnerUid: 'u3',
+              learnerName: 'Noah',
+              preferredMethod: 'In-Person',
+            ),
           ]),
           onCreateRequest: (req) async {
             created = req;
+          },
+          onUpdateStatus: (id, status) async {
+            updatedId = id;
+            updatedStatus = status;
           },
         ),
       ),
     );
     await tester.pump();
 
+    // Sent tab shows r1 (learnerUid == u1), not r2
     expect(find.text('Flutter Auth Integration'), findsOneWidget);
+    expect(find.text('Dart Architecture'), findsNothing);
 
+    // Switch to Received tab -> shows r2 (mentorId == u1)
+    await tester.tap(find.text('Received'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dart Architecture'), findsOneWidget);
+    expect(find.text('Flutter Auth Integration'), findsNothing);
+
+    // Accept received request
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(updatedId, 'r2');
+    expect(updatedStatus, 'Approved');
+
+    // Create a new request from AppBar
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pumpAndSettle();
-
     await tester.enterText(
       find.widgetWithText(TextFormField, 'Skill to Learn'),
       'Conversational Spanish',
