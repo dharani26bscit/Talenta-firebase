@@ -1,6 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
+enum SkillSortOrder {
+  newest('Newest'),
+  rating('Top Rated'),
+  alphabetical('A-Z');
+
+  const SkillSortOrder(this.label);
+  final String label;
+}
+
 class SkillItem {
   const SkillItem({
     required this.id,
@@ -73,6 +82,38 @@ class SkillItem {
         '${title.toLowerCase()} ${category.toLowerCase()} ${mentorName.toLowerCase()}';
 
     return tokens.every(searchable.contains);
+  }
+
+  static List<SkillItem> sortSkills(
+    List<SkillItem> skills,
+    SkillSortOrder order,
+  ) {
+    final List<SkillItem> sorted = List<SkillItem>.from(skills);
+    switch (order) {
+      case SkillSortOrder.newest:
+        sorted.sort((a, b) {
+          final DateTime aTime =
+              a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final DateTime bTime =
+              b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final int cmp = bTime.compareTo(aTime);
+          return cmp != 0
+              ? cmp
+              : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        });
+      case SkillSortOrder.rating:
+        sorted.sort((a, b) {
+          final int cmp = b.rating.compareTo(a.rating);
+          return cmp != 0
+              ? cmp
+              : a.title.toLowerCase().compareTo(b.title.toLowerCase());
+        });
+      case SkillSortOrder.alphabetical:
+        sorted.sort(
+          (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+        );
+    }
+    return sorted;
   }
 
   static IconData iconForCategory(String category) {

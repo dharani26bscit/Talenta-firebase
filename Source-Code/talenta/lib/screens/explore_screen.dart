@@ -21,6 +21,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
   String _query = '';
+  SkillSortOrder _sortOrder = SkillSortOrder.newest;
 
   static const List<({String label, IconData icon})> _categories = [
     (label: 'All', icon: Icons.apps_rounded),
@@ -202,14 +203,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 }
 
                 final List<SkillItem> allSkills = snapshot.data ?? const [];
-                final List<SkillItem> filtered = allSkills
-                    .where(
-                      (skill) => skill.matchesFilter(
-                        query: _query,
-                        selectedCategory: _selectedCategory,
-                      ),
-                    )
-                    .toList();
+                final List<SkillItem> filtered = SkillItem.sortSkills(
+                  allSkills
+                      .where(
+                        (skill) => skill.matchesFilter(
+                          query: _query,
+                          selectedCategory: _selectedCategory,
+                        ),
+                      )
+                      .toList(),
+                  _sortOrder,
+                );
 
                 if (filtered.isEmpty) {
                   return Center(
@@ -266,33 +270,96 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   );
                 }
 
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    final int crossAxisCount =
-                        constraints.maxWidth >= 720 ? 3 : 2;
-                    return GridView.builder(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        mainAxisExtent: 196,
+                return Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${filtered.length} ${filtered.length == 1 ? 'skill' : 'skills'}',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          PopupMenuButton<SkillSortOrder>(
+                            initialValue: _sortOrder,
+                            onSelected: (SkillSortOrder order) {
+                              setState(() => _sortOrder = order);
+                            },
+                            itemBuilder: (context) => SkillSortOrder.values
+                                .map(
+                                  (order) => PopupMenuItem<SkillSortOrder>(
+                                    value: order,
+                                    child: Text(order.label),
+                                  ),
+                                )
+                                .toList(),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: colorScheme.outlineVariant,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.sort_rounded,
+                                    size: 16,
+                                    color: colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Sort: ${_sortOrder.label}',
+                                    style: theme.textTheme.labelMedium,
+                                  ),
+                                  const SizedBox(width: 2),
+                                  const Icon(Icons.arrow_drop_down, size: 18),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final SkillItem skill = filtered[index];
-                        return SkillCard(
-                          title: skill.title,
-                          mentorName: skill.mentorName,
-                          category: skill.category,
-                          rating: skill.rating,
-                          imageIcon:
-                              SkillItem.iconForCategory(skill.category),
-                          onTap: () => _showSkillDetails(skill),
-                        );
-                      },
-                    );
-                  },
+                    ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final int crossAxisCount =
+                              constraints.maxWidth >= 720 ? 3 : 2;
+                          return GridView.builder(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              mainAxisExtent: 196,
+                            ),
+                            itemCount: filtered.length,
+                            itemBuilder: (context, index) {
+                              final SkillItem skill = filtered[index];
+                              return SkillCard(
+                                title: skill.title,
+                                mentorName: skill.mentorName,
+                                category: skill.category,
+                                rating: skill.rating,
+                                imageIcon:
+                                    SkillItem.iconForCategory(skill.category),
+                                onTap: () => _showSkillDetails(skill),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 );
               },
             ),

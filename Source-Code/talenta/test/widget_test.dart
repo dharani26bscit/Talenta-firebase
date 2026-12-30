@@ -279,4 +279,79 @@ void main() {
     expect(find.text('Watercolor Basics'), findsOneWidget);
     expect(find.text('Acoustic Guitar'), findsOneWidget);
   });
+
+  testWidgets('ExploreScreen sorts by newest, rating, and alphabetical order', (
+    WidgetTester tester,
+  ) async {
+    final Stream<List<SkillItem>> stream = Stream.value([
+      SkillItem(
+        id: '1',
+        title: 'Zebra Sketching',
+        mentorName: 'Maya Lin',
+        category: 'Art',
+        rating: 4.5,
+        createdAt: DateTime(2026, 1, 1),
+      ),
+      SkillItem(
+        id: '2',
+        title: 'Acoustic Guitar',
+        mentorName: 'Noah Brooks',
+        category: 'Music',
+        rating: 5.0,
+        createdAt: DateTime(2026, 1, 2),
+      ),
+      SkillItem(
+        id: '3',
+        title: 'Dart Mastery',
+        mentorName: 'Aarav Menon',
+        category: 'Technology',
+        rating: 4.8,
+        createdAt: DateTime(2026, 1, 3),
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ExploreScreen(skillsStream: stream),
+      ),
+    );
+    await tester.pump();
+
+    // Default: Newest -> Dart Mastery is first (leftmost in 3-col grid)
+    expect(
+      tester.getTopLeft(find.text('Dart Mastery')).dx <
+          tester.getTopLeft(find.text('Zebra Sketching')).dx,
+      isTrue,
+    );
+
+    // Switch to Top Rated -> Acoustic Guitar (5.0) is first
+    await tester.tap(find.text('Sort: Newest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Top Rated'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sort: Top Rated'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Acoustic Guitar')).dx <
+          tester.getTopLeft(find.text('Dart Mastery')).dx,
+      isTrue,
+    );
+
+    // Switch to A-Z -> Acoustic Guitar, Dart Mastery, Zebra Sketching
+    await tester.tap(find.text('Sort: Top Rated'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A-Z'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sort: A-Z'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Acoustic Guitar')).dx <
+          tester.getTopLeft(find.text('Dart Mastery')).dx,
+      isTrue,
+    );
+    expect(
+      tester.getTopLeft(find.text('Dart Mastery')).dx <
+          tester.getTopLeft(find.text('Zebra Sketching')).dx,
+      isTrue,
+    );
+  });
 }
