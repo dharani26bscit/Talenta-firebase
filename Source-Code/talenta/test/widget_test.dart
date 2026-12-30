@@ -10,6 +10,7 @@ import 'package:talenta/models/skill_item.dart';
 import 'package:talenta/models/user_profile.dart';
 import 'package:talenta/services/firestore_collections.dart';
 import 'package:talenta/screens/create_screen.dart';
+import 'package:talenta/screens/edit_profile_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
@@ -675,5 +676,67 @@ void main() {
     expect(find.text('Skills Learning'), findsOneWidget);
     expect(find.text('Digital Illustration'), findsOneWidget);
     expect(find.text('Acoustic Guitar'), findsOneWidget);
+  });
+
+  testWidgets('EditProfileScreen updates name, bio, and skills', (
+    WidgetTester tester,
+  ) async {
+    UserProfile? saved;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: EditProfileScreen(
+          profile: UserProfile(
+            uid: 'u1',
+            name: 'Aarav',
+            email: 'aarav@talenta.app',
+            createdAt: DateTime(2026, 12, 30),
+            bio: 'Old bio',
+            skillsOffered: const ['Flutter'],
+            skillsLearning: const ['Music'],
+          ),
+          onSaveProfile: (updated) async {
+            saved = updated;
+          },
+        ),
+      ),
+    );
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Name'),
+      'Aarav Menon',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Bio'),
+      'Senior Flutter mentor',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Add a skill you teach...'),
+      'Firebase',
+    );
+    await tester.tap(find.text('Add').first);
+    await tester.pump();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Add a skill you want to learn...'),
+      'Spanish',
+    );
+    await tester.tap(find.text('Add').last);
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.text('Save Changes'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+
+    expect(saved?.name, 'Aarav Menon');
+    expect(saved?.bio, 'Senior Flutter mentor');
+    expect(saved?.skillsOffered, containsAll(<String>['Flutter', 'Firebase']));
+    expect(saved?.skillsLearning, containsAll(<String>['Music', 'Spanish']));
   });
 }

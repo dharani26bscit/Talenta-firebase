@@ -11,6 +11,7 @@ import '../repositories/skill_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import 'edit_profile_screen.dart';
 import 'login_screen.dart';
 import 'my_skills_screen.dart';
 
@@ -188,6 +189,25 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ],
                         ),
+                      ),
+                      IconButton(
+                        tooltip: 'Edit profile',
+                        onPressed: () {
+                          final UserProfile target = profile ??
+                              UserProfile(
+                                uid: uid,
+                                name: username,
+                                email: email,
+                                createdAt: DateTime.now(),
+                              );
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  EditProfileScreen(profile: target),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.edit_outlined),
                       ),
                     ],
                   ),
