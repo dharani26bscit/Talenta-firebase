@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:talenta/main.dart';
 import 'package:talenta/screens/main_shell.dart';
+import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
 
 void main() {
@@ -26,6 +27,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create Account'), findsOneWidget);
     expect(find.text('Join Talenta'), findsOneWidget);
+  });
+
+  testWidgets('SignupScreen validates name, email, password, and confirm password', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const SignupScreen(),
+      ),
+    );
+
+    // Empty submit triggers all required field errors.
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.text('Register'));
+    await tester.pump();
+    expect(find.text('Please enter your name'), findsOneWidget);
+    expect(find.text('Please enter your email'), findsOneWidget);
+    expect(find.text('Please enter a password'), findsOneWidget);
+    expect(find.text('Please confirm your password'), findsOneWidget);
+
+    // Mismatched confirm password shows mismatch error.
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Full Name'),
+      'Aarav Menon',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Email'),
+      'aarav@example.com',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'secret123',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Confirm Password'),
+      'different',
+    );
+    await tester.ensureVisible(find.text('Register'));
+    await tester.tap(find.text('Register'));
+    await tester.pump();
+    expect(find.text('Passwords do not match'), findsOneWidget);
   });
 
   testWidgets('Bottom navigation switches between all 5 tabs', (
