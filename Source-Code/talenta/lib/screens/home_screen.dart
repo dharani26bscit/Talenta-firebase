@@ -1,7 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/learn_request.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
+import '../repositories/request_repository.dart';
+import '../repositories/skill_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/skill_card.dart';
 import 'skill_detail_screen.dart';
@@ -10,9 +14,13 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onNavigateToTab,
+    this.skillsStream,
+    this.requestsStream,
   });
 
   final ValueChanged<int> onNavigateToTab;
+  final Stream<List<SkillItem>>? skillsStream;
+  final Stream<List<LearnRequest>>? requestsStream;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -33,98 +41,17 @@ class _HomeScreenState extends State<HomeScreen> {
     (label: 'Business', icon: Icons.business_center_outlined),
   ];
 
-  static const List<
-      ({
-        String title,
-        String mentor,
-        String category,
-        double rating,
-        IconData icon,
-      })> _featuredSkills = [
-    (
-      title: 'Flutter & Cloud Architecture',
-      mentor: 'Aarav Menon',
-      category: 'Technology',
-      rating: 4.9,
-      icon: Icons.memory_rounded,
-    ),
-    (
-      title: 'Digital Illustration & Color',
-      mentor: 'Maya Lin',
-      category: 'Art',
-      rating: 4.8,
-      icon: Icons.palette_outlined,
-    ),
-    (
-      title: 'Acoustic Guitar & Theory',
-      mentor: 'Noah Brooks',
-      category: 'Music',
-      rating: 4.7,
-      icon: Icons.music_note_rounded,
-    ),
-    (
-      title: 'Conversational Spanish',
-      mentor: 'Sofia Vega',
-      category: 'Language',
-      rating: 4.9,
-      icon: Icons.translate_rounded,
-    ),
-    (
-      title: 'Strength & Mobility Coaching',
-      mentor: 'Liam Carter',
-      category: 'Fitness',
-      rating: 4.8,
-      icon: Icons.fitness_center_rounded,
-    ),
-    (
-      title: 'Startup Pitch & Strategy',
-      mentor: 'Zoya Khan',
-      category: 'Business',
-      rating: 4.9,
-      icon: Icons.business_center_outlined,
-    ),
-  ];
+  Stream<List<SkillItem>> _resolveSkillsStream() {
+    if (widget.skillsStream != null) return widget.skillsStream!;
+    if (Firebase.apps.isEmpty) return Stream.value(const <SkillItem>[]);
+    return SkillRepository().watchSkills();
+  }
 
-  static const List<
-      ({String title, String postedBy, String category, String tag})>
-      _recentOpportunities = [
-    (
-      title: 'Mobile App UI & Flutter Build',
-      postedBy: 'Nova Studio',
-      category: 'Technology',
-      tag: 'Remote',
-    ),
-    (
-      title: 'Brand Mural & Cover Art',
-      postedBy: 'Canvas Co.',
-      category: 'Art',
-      tag: 'Paid',
-    ),
-    (
-      title: 'Podcast Intro Jingle Mixing',
-      postedBy: 'Echo Media',
-      category: 'Music',
-      tag: 'Contract',
-    ),
-    (
-      title: 'Bilingual Workshop Host',
-      postedBy: 'Lingua Hub',
-      category: 'Language',
-      tag: 'Part-Time',
-    ),
-    (
-      title: 'Morning HIIT Group Coach',
-      postedBy: 'Pulse Studio',
-      category: 'Fitness',
-      tag: 'On-Site',
-    ),
-    (
-      title: 'Go-To-Market Growth Advisor',
-      postedBy: 'Orbit Labs',
-      category: 'Business',
-      tag: 'Advisory',
-    ),
-  ];
+  Stream<List<LearnRequest>> _resolveRequestsStream() {
+    if (widget.requestsStream != null) return widget.requestsStream!;
+    if (Firebase.apps.isEmpty) return Stream.value(const <LearnRequest>[]);
+    return RequestRepository().watchRequests();
+  }
 
   @override
   void dispose() {
@@ -146,34 +73,6 @@ class _HomeScreenState extends State<HomeScreen> {
         : 'Welcome to Talenta';
 
     final String q = _query.trim().toLowerCase();
-
-    final List<
-        ({
-          String title,
-          String mentor,
-          String category,
-          double rating,
-          IconData icon,
-        })> skills = _featuredSkills.where((skill) {
-      final bool matchesCategory =
-          _selectedCategory == 'All' || skill.category == _selectedCategory;
-      final bool matchesQuery = q.isEmpty ||
-          skill.title.toLowerCase().contains(q) ||
-          skill.mentor.toLowerCase().contains(q) ||
-          skill.category.toLowerCase().contains(q);
-      return matchesCategory && matchesQuery;
-    }).toList();
-
-    final List<({String title, String postedBy, String category, String tag})>
-        opportunities = _recentOpportunities.where((opp) {
-      final bool matchesCategory =
-          _selectedCategory == 'All' || opp.category == _selectedCategory;
-      final bool matchesQuery = q.isEmpty ||
-          opp.title.toLowerCase().contains(q) ||
-          opp.postedBy.toLowerCase().contains(q) ||
-          opp.category.toLowerCase().contains(q);
-      return matchesCategory && matchesQuery;
-    }).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -278,51 +177,83 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          if (skills.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  'No featured skills match your filter.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            )
-          else
-            SizedBox(
-              height: 204,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: skills.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final skill = skills[index];
-                  return SkillCard(
-                    width: 236,
-                    title: skill.title,
-                    mentorName: skill.mentor,
-                    category: skill.category,
-                    rating: skill.rating,
-                    imageIcon: skill.icon,
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SkillDetailScreen(
-                            skill: SkillItem(
-                              id: 'featured-$index',
-                              title: skill.title,
-                              mentorName: skill.mentor,
-                              category: skill.category,
-                              rating: skill.rating,
-                            ),
+          StreamBuilder<List<SkillItem>>(
+            stream: _resolveSkillsStream(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Unable to load skills from Firestore.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                );
+              }
+
+              final List<SkillItem> allSkills = snapshot.data ?? const [];
+              final List<SkillItem> filtered = SkillItem.sortSkills(
+                allSkills
+                    .where(
+                      (skill) => skill.matchesFilter(
+                        query: _query,
+                        selectedCategory: _selectedCategory,
+                      ),
+                    )
+                    .toList(),
+                SkillSortOrder.rating,
+              );
+
+              if (filtered.isEmpty) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      allSkills.isEmpty
+                          ? 'No skills in Firestore yet. Create one to get started!'
+                          : 'No featured skills match your filter.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                );
+              }
+
+              return SizedBox(
+                height: 204,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final SkillItem skill = filtered[index];
+                    return SkillCard(
+                      width: 236,
+                      title: skill.title,
+                      mentorName: skill.mentorName,
+                      category: skill.category,
+                      rating: skill.rating,
+                      imageIcon: SkillItem.iconForCategory(skill.category),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SkillDetailScreen(skill: skill),
                           ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              );
+            },
+          ),
           const SizedBox(height: 22),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -338,39 +269,84 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          if (opportunities.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  'No recent opportunities match your filter.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            )
-          else
-            ...opportunities.map(
-              (opp) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Card(
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
+          StreamBuilder<List<LearnRequest>>(
+            stream: _resolveRequestsStream(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting &&
+                  !snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Unable to load opportunities from Firestore.',
+                      style: theme.textTheme.bodyMedium,
                     ),
-                    leading: CircleAvatar(
-                      backgroundColor: colorScheme.secondaryContainer,
-                      foregroundColor: colorScheme.onSecondaryContainer,
-                      child: const Icon(Icons.work_outline),
-                    ),
-                    title: Text(opp.title),
-                    subtitle: Text('${opp.postedBy} • ${opp.category}'),
-                    trailing: Chip(label: Text(opp.tag)),
-                    onTap: () => widget.onNavigateToTab(3),
                   ),
-                ),
-              ),
-            ),
+                );
+              }
+
+              final List<LearnRequest> allRequests = snapshot.data ?? const [];
+              final List<LearnRequest> filtered = allRequests.where((req) {
+                final bool matchesCategory = _selectedCategory == 'All' ||
+                    req.category.toLowerCase() ==
+                        _selectedCategory.toLowerCase();
+                final bool matchesQuery = q.isEmpty ||
+                    req.skillTitle.toLowerCase().contains(q) ||
+                    req.mentorName.toLowerCase().contains(q) ||
+                    req.category.toLowerCase().contains(q) ||
+                    req.learnerName.toLowerCase().contains(q);
+                return matchesCategory && matchesQuery;
+              }).toList();
+
+              if (filtered.isEmpty) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      allRequests.isEmpty
+                          ? 'No recent opportunities in Firestore yet.'
+                          : 'No recent opportunities match your filter.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                );
+              }
+
+              return Column(
+                children: filtered
+                    .map(
+                      (req) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 10,
+                            ),
+                            leading: CircleAvatar(
+                              backgroundColor: colorScheme.secondaryContainer,
+                              foregroundColor: colorScheme.onSecondaryContainer,
+                              child: const Icon(Icons.work_outline),
+                            ),
+                            title: Text(req.skillTitle),
+                            subtitle:
+                                Text('${req.mentorName} • ${req.category}'),
+                            trailing: Chip(label: Text(req.status)),
+                            onTap: () => widget.onNavigateToTab(3),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
         ],
       ),
     );

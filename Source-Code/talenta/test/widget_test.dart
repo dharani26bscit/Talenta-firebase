@@ -10,6 +10,7 @@ import 'package:talenta/models/skill_item.dart';
 import 'package:talenta/models/user_profile.dart';
 import 'package:talenta/services/firestore_collections.dart';
 import 'package:talenta/screens/explore_screen.dart';
+import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/screens/skill_detail_screen.dart';
@@ -473,5 +474,51 @@ void main() {
       createdAt: now,
     );
     expect(AppNotification.fromMap('n1', notif.toMap()).isRead, isFalse);
+  });
+
+  testWidgets('HomeScreen displays streamed Firestore skills and requests', (
+    WidgetTester tester,
+  ) async {
+    final Stream<List<SkillItem>> skillsStream = Stream.value(const [
+      SkillItem(
+        id: 's1',
+        title: 'Firestore Mastery',
+        mentorName: 'Aarav Menon',
+        category: 'Technology',
+        rating: 4.9,
+      ),
+    ]);
+
+    final Stream<List<LearnRequest>> requestsStream = Stream.value(const [
+      LearnRequest(
+        id: 'r1',
+        skillId: 's1',
+        skillTitle: 'Mobile UI Workshop',
+        mentorName: 'Maya Lin',
+        category: 'Art',
+        learnerUid: 'u2',
+        learnerName: 'Noah',
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: HomeScreen(
+          onNavigateToTab: (_) {},
+          skillsStream: skillsStream,
+          requestsStream: requestsStream,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Firestore Mastery'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Mobile UI Workshop'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Mobile UI Workshop'), findsOneWidget);
   });
 }

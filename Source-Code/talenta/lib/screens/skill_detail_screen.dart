@@ -1,9 +1,11 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/favorite_item.dart';
 import '../models/learn_request.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
+import '../repositories/favorite_repository.dart';
 import '../repositories/request_repository.dart';
 import '../theme/app_theme.dart';
 
@@ -22,6 +24,46 @@ class SkillDetailScreen extends StatefulWidget {
 class _SkillDetailScreenState extends State<SkillDetailScreen> {
   bool _isSubmitting = false;
   bool _requestSent = false;
+  bool _isFavorite = false;
+
+  Future<void> _toggleFavorite() async {
+    final bool next = !_isFavorite;
+    setState(() => _isFavorite = next);
+
+    if (Firebase.apps.isNotEmpty) {
+      final AppAuthProvider? auth = AuthScope.maybeOf(context);
+      final String userId = auth?.user?.uid ?? 'guest';
+      final FavoriteRepository repo = FavoriteRepository();
+      if (next) {
+        await repo.addFavorite(
+          FavoriteItem(
+            id: '${userId}_${widget.skill.id}',
+            userId: userId,
+            skillId: widget.skill.id,
+            skillTitle: widget.skill.title,
+            mentorName: widget.skill.mentorName,
+            category: widget.skill.category,
+            rating: widget.skill.rating,
+            createdAt: DateTime.now(),
+          ),
+        );
+      } else {
+        await repo.removeFavorite(
+          userId: userId,
+          skillId: widget.skill.id,
+        );
+      }
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          next ? 'Added to favorites.' : 'Removed from favorites.',
+        ),
+      ),
+    );
+  }
 
   Future<void> _requestToLearn() async {
     final TextEditingController noteController = TextEditingController();
@@ -129,6 +171,19 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Skill Details'),
+        actions: [
+          IconButton(
+            tooltip:
+                _isFavorite ? 'Remove from favorites' : 'Save to favorites',
+            onPressed: _toggleFavorite,
+            icon: Icon(
+              _isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: _isFavorite ? colorScheme.error : null,
+            ),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
