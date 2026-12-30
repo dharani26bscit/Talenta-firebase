@@ -18,6 +18,7 @@ import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/mentor_profile_screen.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
 import 'package:talenta/screens/profile_screen.dart';
+import 'package:talenta/screens/request_screen.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/screens/skill_detail_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
@@ -155,7 +156,7 @@ void main() {
       matching: find.text('Request'),
     ));
     await tester.pump();
-    expect(find.text('Flutter Auth Integration'), findsOneWidget);
+    expect(find.text('No learning requests yet.'), findsOneWidget);
 
     // Switch to Profile.
     await tester.tap(find.descendant(
@@ -859,5 +860,54 @@ void main() {
       submitted?.note,
       'Looking for weekly hands-on mentoring sessions.',
     );
+  });
+
+  testWidgets('RequestScreen displays Firestore requests and lets users request a new skill', (
+    WidgetTester tester,
+  ) async {
+    LearnRequest? created;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: RequestScreen(
+          requestsStream: Stream.value(const [
+            LearnRequest(
+              id: 'r1',
+              skillId: 's1',
+              skillTitle: 'Flutter Auth Integration',
+              mentorName: 'Maya Lin',
+              category: 'Technology',
+              learnerUid: 'u1',
+              learnerName: 'Aarav',
+              preferredMethod: 'Video Call',
+            ),
+          ]),
+          onCreateRequest: (req) async {
+            created = req;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Flutter Auth Integration'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.add_circle_outline));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Skill to Learn'),
+      'Conversational Spanish',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Message'),
+      'Want to practice speaking twice a week.',
+    );
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+
+    expect(created?.skillTitle, 'Conversational Spanish');
+    expect(created?.preferredMethod, 'Video Call');
   });
 }
