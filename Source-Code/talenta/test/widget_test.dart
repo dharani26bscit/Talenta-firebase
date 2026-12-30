@@ -11,6 +11,7 @@ import 'package:talenta/models/learn_request.dart';
 import 'package:talenta/models/skill_item.dart';
 import 'package:talenta/models/user_profile.dart';
 import 'package:talenta/providers/request_provider.dart';
+import 'package:talenta/repositories/chat_repository.dart';
 import 'package:talenta/services/firestore_collections.dart';
 import 'package:talenta/screens/create_screen.dart';
 import 'package:talenta/screens/edit_profile_screen.dart';
@@ -1094,5 +1095,21 @@ void main() {
     ]);
     await tester.pump();
     expect(find.text('Request Completed'), findsOneWidget);
+  });
+
+  test('ChatRepository builds deterministic chat IDs to prevent duplicate chats', () {
+    final String id1 = ChatRepository.buildDeterministicChatId(
+      userA: 'mentor-1',
+      userB: 'learner-2',
+      skillId: 'skill-9',
+    );
+    final String id2 = ChatRepository.buildDeterministicChatId(
+      userA: 'learner-2',
+      userB: 'mentor-1',
+      skillId: 'skill-9',
+    );
+
+    expect(id1, id2);
+    expect(id1, 'learner-2_mentor-1_skill-9');
   });
 }

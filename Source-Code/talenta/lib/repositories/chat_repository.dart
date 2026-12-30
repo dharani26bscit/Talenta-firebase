@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/chat_thread.dart';
+import '../models/learn_request.dart';
 import '../services/firestore_collections.dart';
 
 class ChatRepository {
@@ -11,6 +12,16 @@ class ChatRepository {
 
   CollectionReference<Map<String, dynamic>> get _chats =>
       _firestore.collection(FirestoreCollections.chats);
+
+  static String buildDeterministicChatId({
+    required String userA,
+    required String userB,
+    String skillId = '',
+  }) {
+    final List<String> pair = <String>[userA.trim(), userB.trim()]..sort();
+    final String base = '${pair[0]}_${pair[1]}';
+    return skillId.trim().isNotEmpty ? '${base}_${skillId.trim()}' : base;
+  }
 
   Stream<List<ChatThread>> watchUserChats(String userId) {
     return _chats
@@ -31,6 +42,41 @@ class ChatRepository {
         .map((snap) => snap.docs
             .map((doc) => ChatMessage.fromMap(doc.id, doc.data()))
             .toList());
+  }
+
+  Future<String> ensureChatForAcceptedRequest(LearnRequest request) async {
+    final String mentorKey =
+        request.mentorId.isNotEmpty ? request.mentorId : request.mentorName;
+    final String learnerKey =
+        request.learnerUid.isNotEmpty ? request.learnerUid : request.learnerName;
+
+    final String chatId = buildDeterministicChatId(
+      userA: mentorKey,
+      userB: learnerKey,
+      skillId: request.skillId,
+    );
+
+    final DocumentReference<Map<String, dynamic>> docRef = _chats.doc(chatId);
+    final DocumentSnapshot<Map<String, dynamic>> existing = await docRef.get();
+    if (existing.exists) {
+      return chatId;
+    }
+
+    final List<String> participants = <String>[mentorKey, learnerKey]..sort();
+    await docRef.set(
+      ChatThread(
+        id: chatId,
+        participantIds: participants,
+        participantNames: <String, String>{
+          mentorKey: request.mentorName,
+          learnerKey: request.learnerName,
+        },
+        lastMessage: 'Request accepted for ${request.skillTitle}',
+        lastSenderId: mentorKey,
+        updatedAt: DateTime.now(),
+      ).toMap(),
+    );
+    return chatId;
   }
 
   Future<void> createOrUpdateThread(ChatThread thread) async {

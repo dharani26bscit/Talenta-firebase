@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/learn_request.dart';
 import '../services/firestore_collections.dart';
+import 'chat_repository.dart';
 
 class RequestRepository {
   RequestRepository({FirebaseFirestore? firestore})
@@ -48,5 +49,10 @@ class RequestRepository {
       'status': nextStatus.label,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+
+    if (nextStatus == RequestStatus.accepted) {
+      await ChatRepository(firestore: _firestore)
+          .ensureChatForAcceptedRequest(request);
+    }
   }
 }

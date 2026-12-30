@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/learn_request.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/request_repository.dart';
+import 'chats_screen.dart';
 
 class RequestScreen extends StatefulWidget {
   const RequestScreen({
@@ -154,6 +155,17 @@ class _RequestScreenState extends State<RequestScreen> {
         appBar: AppBar(
           title: const Text('Request'),
           actions: [
+            IconButton(
+              tooltip: 'Chats',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const ChatsScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.chat_bubble_outline),
+            ),
             IconButton(
               tooltip: 'Request a skill',
               onPressed: _openNewRequestDialog,
