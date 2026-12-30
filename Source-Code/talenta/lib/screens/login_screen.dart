@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'main_shell.dart';
@@ -33,10 +34,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await AuthService().signIn(
-        email: _emailController.text,
-        password: _passwordController.text,
-      );
+      final AppAuthProvider? authProvider = AuthScope.maybeOf(context);
+      if (authProvider != null) {
+        await authProvider.signIn(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+      } else {
+        await AuthService().signIn(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
+      }
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(builder: (_) => const MainShell()),
@@ -62,6 +71,109 @@ class _LoginScreenState extends State<LoginScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const SignupScreen()),
     );
+  }
+
+  Future<void> _showForgotPasswordDialog() async {
+    final GlobalKey<FormState> resetFormKey = GlobalKey<FormState>();
+    final TextEditingController resetEmailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
+
+    final String? targetEmail = await showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Reset Password'),
+          content: Form(
+            key: resetFormKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Enter your email address and we will send you a password reset link.',
+                  style: Theme.of(dialogContext).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: resetEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Reset Email',
+                    hintText: 'you@example.com',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (value) {
+                    final String trimmed = value?.trim() ?? '';
+                    if (trimmed.isEmpty) {
+                      return 'Please enter your email';
+                    }
+                    if (!trimmed.contains('@') || !trimmed.contains('.')) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (resetFormKey.currentState!.validate()) {
+                  Navigator.of(dialogContext)
+                      .pop(resetEmailController.text.trim());
+                }
+              },
+              child: const Text('Send Reset Link'),
+            ),
+          ],
+        );
+      },
+    );
+
+    resetEmailController.dispose();
+    if (targetEmail == null || !mounted) return;
+
+    setState(() => _isLoading = true);
+    try {
+      final AppAuthProvider? authProvider = AuthScope.maybeOf(context);
+      if (authProvider != null) {
+        await authProvider.sendPasswordResetEmail(email: targetEmail);
+      } else {
+        await AuthService().sendPasswordResetEmail(email: targetEmail);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Password reset link sent to $targetEmail'),
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Could not send reset email. Please try again.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to send reset email. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -192,7 +304,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                 return null;
                               },
                             ),
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _isLoading
+                                    ? null
+                                    : _showForgotPasswordDialog,
+                                child: const Text('Forgot Password?'),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
                             FilledButton(
                               onPressed: _isLoading ? null : _signIn,
                               child: _isLoading

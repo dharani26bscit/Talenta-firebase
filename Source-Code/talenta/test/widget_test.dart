@@ -29,6 +29,23 @@ void main() {
     expect(find.text('Join Talenta'), findsOneWidget);
   });
 
+  testWidgets('Forgot Password dialog opens and validates email', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+
+    await tester.ensureVisible(find.text('Forgot Password?'));
+    await tester.tap(find.text('Forgot Password?'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reset Password'), findsOneWidget);
+    expect(find.text('Send Reset Link'), findsOneWidget);
+
+    await tester.tap(find.text('Send Reset Link'));
+    await tester.pump();
+    expect(find.text('Please enter your email'), findsOneWidget);
+  });
+
   testWidgets('SignupScreen validates name, email, password, and confirm password', (
     WidgetTester tester,
   ) async {
