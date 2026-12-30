@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "1099207092907",
+    "project_id": "talenta-254",
+    "storage_bucket": "talenta-254.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1099207092907:android:cc3ee462620376b15465ee",
+        "android_client_info": {
+          "package_name": "com.app254.talenta"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARV8KDO8CDEP3As3QHpNqsa_C6JWbuhCU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1099207092907:android:8ae6b63d809ed02a5465ee",
+        "android_client_info": {
+          "package_name": "com.example.talenta"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARV8KDO8CDEP3As3QHpNqsa_C6JWbuhCU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
