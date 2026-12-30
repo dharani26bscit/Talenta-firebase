@@ -13,6 +13,7 @@ import 'package:talenta/models/user_profile.dart';
 import 'package:talenta/providers/request_provider.dart';
 import 'package:talenta/repositories/chat_repository.dart';
 import 'package:talenta/services/firestore_collections.dart';
+import 'package:talenta/screens/chat_detail_screen.dart';
 import 'package:talenta/screens/create_screen.dart';
 import 'package:talenta/screens/edit_profile_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
@@ -1111,5 +1112,67 @@ void main() {
 
     expect(id1, id2);
     expect(id1, 'learner-2_mentor-1_skill-9');
+  });
+
+  testWidgets(
+      'ChatDetailScreen displays message bubbles, timestamps, sender details, and sends messages',
+      (WidgetTester tester) async {
+    ChatMessage? sentMessage;
+
+    final ChatThread thread = ChatThread(
+      id: 'u1_u2_s1',
+      participantIds: const ['u1', 'u2'],
+      participantNames: const {'u1': 'Aarav', 'u2': 'Maya Lin'},
+      lastMessage: 'Looking forward to our session!',
+      lastSenderId: 'u2',
+      updatedAt: DateTime(2026, 12, 30, 23, 15),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ChatDetailScreen(
+          thread: thread,
+          currentUid: 'u1',
+          currentUserName: 'Aarav',
+          messagesStream: Stream.value([
+            ChatMessage(
+              id: 'm1',
+              senderId: 'u2',
+              senderName: 'Maya Lin',
+              text: 'Hi Aarav, excited to start!',
+              sentAt: DateTime(2026, 12, 30, 23, 14),
+            ),
+            ChatMessage(
+              id: 'm2',
+              senderId: 'u1',
+              senderName: 'Aarav',
+              text: 'Welcome! Let us schedule Friday.',
+              sentAt: DateTime(2026, 12, 30, 23, 15),
+            ),
+          ]),
+          onSendMessage: (msg) async {
+            sentMessage = msg;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Maya Lin'), findsWidgets);
+    expect(find.text('Hi Aarav, excited to start!'), findsOneWidget);
+    expect(find.text('23:14'), findsOneWidget);
+    expect(find.text('Welcome! Let us schedule Friday.'), findsOneWidget);
+    expect(find.text('23:15'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Type a message...'),
+      'See you at 5 PM!',
+    );
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pump();
+
+    expect(sentMessage?.text, 'See you at 5 PM!');
+    expect(sentMessage?.senderId, 'u1');
   });
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/chat_thread.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/chat_repository.dart';
+import 'chat_detail_screen.dart';
 
 class ChatsScreen extends StatelessWidget {
   const ChatsScreen({
@@ -112,6 +113,16 @@ class ChatsScreen extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ChatDetailScreen(
+                          thread: thread,
+                          currentUid: uid,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               );
             },
