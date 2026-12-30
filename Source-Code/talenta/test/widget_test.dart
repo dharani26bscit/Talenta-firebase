@@ -1175,4 +1175,77 @@ void main() {
     expect(sentMessage?.text, 'See you at 5 PM!');
     expect(sentMessage?.senderId, 'u1');
   });
+
+  testWidgets(
+      'ChatDetailScreen streams chat history and updates realtime on send and receive',
+      (WidgetTester tester) async {
+    final StreamController<List<ChatMessage>> controller =
+        StreamController<List<ChatMessage>>.broadcast();
+    final List<ChatMessage> history = <ChatMessage>[
+      ChatMessage(
+        id: 'm1',
+        senderId: 'u2',
+        senderName: 'Maya Lin',
+        text: 'Welcome to the chat!',
+        sentAt: DateTime(2026, 12, 30, 23, 10),
+      ),
+    ];
+
+    addTearDown(() async {
+      await controller.close();
+    });
+
+    final ChatThread thread = ChatThread(
+      id: 'u1_u2_s1',
+      participantIds: const ['u1', 'u2'],
+      participantNames: const {'u1': 'Aarav', 'u2': 'Maya Lin'},
+      lastMessage: 'Welcome to the chat!',
+      lastSenderId: 'u2',
+      updatedAt: DateTime(2026, 12, 30, 23, 10),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ChatDetailScreen(
+          thread: thread,
+          currentUid: 'u1',
+          currentUserName: 'Aarav',
+          messagesStream: controller.stream,
+          onSendMessage: (msg) async {
+            history.add(msg);
+            controller.add(List<ChatMessage>.from(history));
+          },
+        ),
+      ),
+    );
+
+    // Emit initial chat history
+    controller.add(List<ChatMessage>.from(history));
+    await tester.pump();
+    expect(find.text('Welcome to the chat!'), findsOneWidget);
+
+    // Send a new message
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Type a message...'),
+      'Thanks Maya!',
+    );
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Thanks Maya!'), findsOneWidget);
+
+    // Receive a realtime reply from Firestore stream
+    history.add(
+      ChatMessage(
+        id: 'm3',
+        senderId: 'u2',
+        senderName: 'Maya Lin',
+        text: 'Let us start tomorrow at 10 AM.',
+        sentAt: DateTime(2026, 12, 30, 23, 18),
+      ),
+    );
+    controller.add(List<ChatMessage>.from(history));
+    await tester.pumpAndSettle();
+    expect(find.text('Let us start tomorrow at 10 AM.'), findsOneWidget);
+  });
 }

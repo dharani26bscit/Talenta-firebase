@@ -28,12 +28,27 @@ class ChatDetailScreen extends StatefulWidget {
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   bool _isSending = false;
+  int _lastMessageCount = 0;
 
   @override
   void dispose() {
     _messageController.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   String _resolveUid(BuildContext context) {
@@ -157,6 +172,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
                 final List<ChatMessage> messages =
                     snapshot.data ?? const <ChatMessage>[];
+                if (messages.length != _lastMessageCount) {
+                  _lastMessageCount = messages.length;
+                  _scrollToBottom();
+                }
                 if (messages.isEmpty) {
                   return Center(
                     child: Padding(
@@ -170,6 +189,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 }
 
                 return ListView.separated(
+                  controller: _scrollController,
                   padding: const EdgeInsets.all(16),
                   itemCount: messages.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
