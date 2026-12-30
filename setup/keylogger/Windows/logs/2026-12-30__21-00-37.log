@@ -26,3 +26,7 @@ git_commit_-m_[RSHIFT]'prompt11-categories[RSHIFT]'
 git_push
 create_reusable_skill_cards_with_title,mentor_name,category,rating_and_image_placeholder
 git_add_.
+git_commit_-m_[RSHIFT]'prompt12-skill_cards[RSHIFT]'
+git_push
+display_all_available_skills_in_an_attractu[BACKSPACE]ive_grid_or_list_using[TAB]_firestore_data_in_explore_page
+git_add_.

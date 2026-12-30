@@ -103,7 +103,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
-    final String q = _query.trim().toLowerCase();
 
     return Scaffold(
       appBar: AppBar(
@@ -119,7 +118,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   controller: _searchController,
                   onChanged: (value) => setState(() => _query = value),
                   decoration: InputDecoration(
-                    hintText: 'Search talent or skills...',
+                    hintText: 'Search by skill, category, or mentor...',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
@@ -203,16 +202,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 }
 
                 final List<SkillItem> allSkills = snapshot.data ?? const [];
-                final List<SkillItem> filtered = allSkills.where((skill) {
-                  final bool matchesCategory = _selectedCategory == 'All' ||
-                      skill.category.toLowerCase() ==
-                          _selectedCategory.toLowerCase();
-                  final bool matchesQuery = q.isEmpty ||
-                      skill.title.toLowerCase().contains(q) ||
-                      skill.mentorName.toLowerCase().contains(q) ||
-                      skill.category.toLowerCase().contains(q);
-                  return matchesCategory && matchesQuery;
-                }).toList();
+                final List<SkillItem> filtered = allSkills
+                    .where(
+                      (skill) => skill.matchesFilter(
+                        query: _query,
+                        selectedCategory: _selectedCategory,
+                      ),
+                    )
+                    .toList();
 
                 if (filtered.isEmpty) {
                   return Center(
@@ -245,6 +242,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
                                 style: theme.textTheme.bodyMedium,
                                 textAlign: TextAlign.center,
                               ),
+                              if (allSkills.isNotEmpty &&
+                                  (_query.isNotEmpty ||
+                                      _selectedCategory != 'All')) ...[
+                                const SizedBox(height: 16),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() {
+                                      _query = '';
+                                      _selectedCategory = 'All';
+                                    });
+                                  },
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Reset filters'),
+                                ),
+                              ],
                             ],
                           ),
                         ),

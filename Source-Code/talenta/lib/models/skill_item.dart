@@ -53,6 +53,28 @@ class SkillItem {
     );
   }
 
+  bool matchesFilter({
+    required String query,
+    required String selectedCategory,
+  }) {
+    final bool matchesCategory = selectedCategory == 'All' ||
+        category.toLowerCase() == selectedCategory.toLowerCase();
+    if (!matchesCategory) return false;
+
+    final String normalizedQuery = query.trim().toLowerCase();
+    if (normalizedQuery.isEmpty) return true;
+
+    final List<String> tokens = normalizedQuery
+        .split(RegExp(r'\s+'))
+        .where((token) => token.isNotEmpty)
+        .toList();
+
+    final String searchable =
+        '${title.toLowerCase()} ${category.toLowerCase()} ${mentorName.toLowerCase()}';
+
+    return tokens.every(searchable.contains);
+  }
+
   static IconData iconForCategory(String category) {
     switch (category.toLowerCase()) {
       case 'technology':

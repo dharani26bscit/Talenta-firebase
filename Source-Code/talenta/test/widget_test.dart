@@ -125,7 +125,7 @@ void main() {
       matching: find.text('Explore'),
     ));
     await tester.pump();
-    expect(find.text('Search talent or skills...'), findsOneWidget);
+    expect(find.text('Search by skill, category, or mentor...'), findsOneWidget);
 
     // Switch to Create.
     await tester.tap(find.descendant(
@@ -214,5 +214,69 @@ void main() {
     await tester.pump();
     expect(find.text('Flutter Architecture'), findsNothing);
     expect(find.text('Watercolor Basics'), findsOneWidget);
+  });
+
+  testWidgets('ExploreScreen searches by skill name, category, and mentor name', (
+    WidgetTester tester,
+  ) async {
+    final Stream<List<SkillItem>> stream = Stream.value(const [
+      SkillItem(
+        id: '1',
+        title: 'Flutter Architecture',
+        mentorName: 'Aarav Menon',
+        category: 'Technology',
+        rating: 4.9,
+      ),
+      SkillItem(
+        id: '2',
+        title: 'Watercolor Basics',
+        mentorName: 'Maya Lin',
+        category: 'Art',
+        rating: 4.7,
+      ),
+      SkillItem(
+        id: '3',
+        title: 'Acoustic Guitar',
+        mentorName: 'Noah Brooks',
+        category: 'Music',
+        rating: 4.8,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ExploreScreen(skillsStream: stream),
+      ),
+    );
+    await tester.pump();
+
+    final Finder searchField = find.byType(TextField);
+
+    // Search by skill name
+    await tester.enterText(searchField, 'Watercolor');
+    await tester.pump();
+    expect(find.text('Watercolor Basics'), findsOneWidget);
+    expect(find.text('Flutter Architecture'), findsNothing);
+    expect(find.text('Acoustic Guitar'), findsNothing);
+
+    // Search by category
+    await tester.enterText(searchField, 'Music');
+    await tester.pump();
+    expect(find.text('Acoustic Guitar'), findsOneWidget);
+    expect(find.text('Watercolor Basics'), findsNothing);
+
+    // Search by mentor name
+    await tester.enterText(searchField, 'Aarav');
+    await tester.pump();
+    expect(find.text('Flutter Architecture'), findsOneWidget);
+    expect(find.text('Acoustic Guitar'), findsNothing);
+
+    // Clear search restores all skills
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    expect(find.text('Flutter Architecture'), findsOneWidget);
+    expect(find.text('Watercolor Basics'), findsOneWidget);
+    expect(find.text('Acoustic Guitar'), findsOneWidget);
   });
 }
