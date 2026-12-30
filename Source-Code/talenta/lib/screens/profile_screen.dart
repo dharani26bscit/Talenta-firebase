@@ -1,12 +1,35 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _signOut(BuildContext context) async {
+    if (Firebase.apps.isNotEmpty) {
+      await AuthService().signOut();
+    }
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+      (_) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
+    final User? user =
+        Firebase.apps.isNotEmpty ? FirebaseAuth.instance.currentUser : null;
+    final String displayName =
+        user?.displayName?.trim().isNotEmpty == true
+            ? user!.displayName!.trim()
+            : 'Talenta Member';
+    final String subtitle = user?.email ?? 'Connected to talenta-254';
 
     return Scaffold(
       appBar: AppBar(
@@ -31,10 +54,10 @@ class ProfileScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Talenta Member', style: theme.textTheme.titleLarge),
+                        Text(displayName, style: theme.textTheme.titleLarge),
                         const SizedBox(height: 4),
                         Text(
-                          'Connected to talenta-254',
+                          subtitle,
                           style: theme.textTheme.bodyMedium,
                         ),
                       ],
@@ -62,6 +85,12 @@ class ProfileScreen extends StatelessWidget {
                   subtitle: const Text('Cloud Firestore enabled'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {},
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.logout, color: colorScheme.error),
+                  title: const Text('Sign Out'),
+                  onTap: () => _signOut(context),
                 ),
               ],
             ),

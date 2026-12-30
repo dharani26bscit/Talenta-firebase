@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import 'main_shell.dart';
 import 'signup_screen.dart';
@@ -32,8 +33,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
+      await AuthService().signIn(
+        email: _emailController.text,
         password: _passwordController.text,
       );
       if (!mounted) return;
