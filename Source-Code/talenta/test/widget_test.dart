@@ -2,12 +2,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:talenta/main.dart';
+import 'package:talenta/screens/main_shell.dart';
+import 'package:talenta/theme/app_theme.dart';
 
 void main() {
-  testWidgets('Bottom navigation switches between all 5 tabs', (
+  testWidgets('LoginScreen toggles password visibility and navigates to Signup', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+
+    // Password is initially obscured; toggling visibility updates the icon.
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.visibility_outlined));
+    await tester.pump();
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+
+    // Sign Up button navigates to SignupScreen.
+    await tester.tap(find.text('Sign Up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Join Talenta'), findsOneWidget);
+  });
+
+  testWidgets('Bottom navigation switches between all 5 tabs', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const MainShell(),
+      ),
+    );
 
     // Starts on Home tab.
     expect(find.text('Welcome to Talenta'), findsOneWidget);
