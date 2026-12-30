@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../repositories/favorite_repository.dart';
 import '../repositories/request_repository.dart';
 import '../theme/app_theme.dart';
+import 'mentor_profile_screen.dart';
 
 class SkillDetailScreen extends StatefulWidget {
   const SkillDetailScreen({
@@ -276,53 +277,67 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           ),
           const SizedBox(height: 16),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Mentor Profile',
-                    style: theme.textTheme.titleMedium,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MentorProfileScreen(
+                      mentorName: skill.mentorName,
+                      mentorId: skill.ownerId,
+                      primaryCategory: skill.category,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 26,
-                        backgroundColor: colorScheme.primaryContainer,
-                        foregroundColor: colorScheme.onPrimaryContainer,
-                        child: Text(
-                          skill.mentorName.isNotEmpty
-                              ? skill.mentorName.substring(0, 1).toUpperCase()
-                              : 'M',
-                          style: theme.textTheme.titleLarge,
+                );
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mentor Profile',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 26,
+                          backgroundColor: colorScheme.primaryContainer,
+                          foregroundColor: colorScheme.onPrimaryContainer,
+                          child: Text(
+                            skill.mentorName.isNotEmpty
+                                ? skill.mentorName.substring(0, 1).toUpperCase()
+                                : 'M',
+                            style: theme.textTheme.titleLarge,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              skill.mentorName,
-                              style: theme.textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${skill.category} Mentor',
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ],
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                skill.mentorName,
+                                style: theme.textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${skill.category} Mentor • Tap to view profile',
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(
-                        Icons.verified_outlined,
-                        color: colorScheme.primary,
-                      ),
-                    ],
-                  ),
-                ],
+                        Icon(
+                          Icons.verified_outlined,
+                          color: colorScheme.primary,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

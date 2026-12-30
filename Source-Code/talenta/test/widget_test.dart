@@ -14,6 +14,7 @@ import 'package:talenta/screens/edit_profile_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
+import 'package:talenta/screens/mentor_profile_screen.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
 import 'package:talenta/screens/profile_screen.dart';
 import 'package:talenta/screens/signup_screen.dart';
@@ -738,5 +739,69 @@ void main() {
     expect(saved?.bio, 'Senior Flutter mentor');
     expect(saved?.skillsOffered, containsAll(<String>['Flutter', 'Firebase']));
     expect(saved?.skillsLearning, containsAll(<String>['Music', 'Spanish']));
+  });
+
+  testWidgets(
+      'MentorProfileScreen displays bio, offered skills, ratings, and opportunities',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MentorProfileScreen(
+          mentorName: 'Aarav Menon',
+          mentorId: 'm1',
+          primaryCategory: 'Technology',
+          profileStream: Stream.value(
+            UserProfile(
+              uid: 'm1',
+              name: 'Aarav Menon',
+              email: 'aarav@talenta.app',
+              createdAt: DateTime(2026, 12, 30),
+              bio: 'Principal Flutter mentor and cloud architect.',
+            ),
+          ),
+          skillsStream: Stream.value(const [
+            SkillItem(
+              id: 's1',
+              title: 'Flutter Clean Architecture',
+              mentorName: 'Aarav Menon',
+              category: 'Technology',
+              rating: 4.9,
+              ownerId: 'm1',
+            ),
+          ]),
+          opportunitiesStream: Stream.value(const [
+            LearnRequest(
+              id: 'o1',
+              skillId: 's1',
+              skillTitle: 'Weekend App Sprint',
+              mentorName: 'Aarav Menon',
+              category: 'Technology',
+              learnerUid: 'u2',
+              learnerName: 'Maya',
+              note: 'Open for 2 learners',
+            ),
+          ]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Aarav Menon'), findsWidgets);
+    expect(find.text('4.9 Rating • 1 Skill'), findsOneWidget);
+    expect(
+      find.text('Principal Flutter mentor and cloud architect.'),
+      findsOneWidget,
+    );
+    expect(find.text('Offered Skills'), findsOneWidget);
+    expect(find.text('Flutter Clean Architecture'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Weekend App Sprint'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Available Opportunities'), findsOneWidget);
+    expect(find.text('Weekend App Sprint'), findsOneWidget);
   });
 }
