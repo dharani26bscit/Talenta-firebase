@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:talenta/main.dart';
+import 'package:talenta/models/skill_item.dart';
+import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
@@ -175,5 +177,42 @@ void main() {
     expect(find.text('Technology'), findsOneWidget);
     expect(find.text('4.9'), findsOneWidget);
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+  });
+
+  testWidgets('ExploreScreen displays streamed skills in a grid and filters', (
+    WidgetTester tester,
+  ) async {
+    final Stream<List<SkillItem>> stream = Stream.value(const [
+      SkillItem(
+        id: '1',
+        title: 'Flutter Architecture',
+        mentorName: 'Aarav Menon',
+        category: 'Technology',
+        rating: 4.9,
+      ),
+      SkillItem(
+        id: '2',
+        title: 'Watercolor Basics',
+        mentorName: 'Maya Lin',
+        category: 'Art',
+        rating: 4.7,
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ExploreScreen(skillsStream: stream),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Flutter Architecture'), findsOneWidget);
+    expect(find.text('Watercolor Basics'), findsOneWidget);
+
+    await tester.tap(find.text('Art').first);
+    await tester.pump();
+    expect(find.text('Flutter Architecture'), findsNothing);
+    expect(find.text('Watercolor Basics'), findsOneWidget);
   });
 }

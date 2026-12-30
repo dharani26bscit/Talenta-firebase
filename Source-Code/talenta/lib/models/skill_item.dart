@@ -1,0 +1,74 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:material_ui/material_ui.dart';
+
+class SkillItem {
+  const SkillItem({
+    required this.id,
+    required this.title,
+    required this.mentorName,
+    required this.category,
+    required this.rating,
+    this.description = '',
+    this.createdAt,
+  });
+
+  final String id;
+  final String title;
+  final String mentorName;
+  final String category;
+  final double rating;
+  final String description;
+  final DateTime? createdAt;
+
+  Map<String, dynamic> toMap() {
+    return <String, dynamic>{
+      'title': title,
+      'mentorName': mentorName,
+      'category': category,
+      'rating': rating,
+      'description': description,
+      'createdAt': createdAt != null
+          ? Timestamp.fromDate(createdAt!)
+          : FieldValue.serverTimestamp(),
+    };
+  }
+
+  factory SkillItem.fromMap(String id, Map<String, dynamic> map) {
+    final dynamic rawRating = map['rating'];
+    final double parsedRating = rawRating is num ? rawRating.toDouble() : 4.8;
+    final dynamic rawCreatedAt = map['createdAt'];
+    final DateTime? parsedCreatedAt =
+        rawCreatedAt is Timestamp ? rawCreatedAt.toDate() : null;
+
+    return SkillItem(
+      id: id,
+      title: (map['title'] as String?) ?? 'Untitled Skill',
+      mentorName: (map['mentorName'] as String?) ??
+          (map['mentor'] as String?) ??
+          'Talenta Mentor',
+      category: (map['category'] as String?) ?? 'Technology',
+      rating: parsedRating.clamp(0.0, 5.0),
+      description: (map['description'] as String?) ?? '',
+      createdAt: parsedCreatedAt,
+    );
+  }
+
+  static IconData iconForCategory(String category) {
+    switch (category.toLowerCase()) {
+      case 'technology':
+        return Icons.memory_rounded;
+      case 'art':
+        return Icons.palette_outlined;
+      case 'music':
+        return Icons.music_note_rounded;
+      case 'language':
+        return Icons.translate_rounded;
+      case 'fitness':
+        return Icons.fitness_center_rounded;
+      case 'business':
+        return Icons.business_center_outlined;
+      default:
+        return Icons.auto_awesome;
+    }
+  }
+}
