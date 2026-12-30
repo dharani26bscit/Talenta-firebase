@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/request_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'theme/app_theme.dart';
@@ -24,10 +25,12 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   late final AppAuthProvider _authProvider = AppAuthProvider();
+  late final RequestProvider _requestProvider = RequestProvider();
 
   @override
   void dispose() {
     _authProvider.dispose();
+    _requestProvider.dispose();
     super.dispose();
   }
 
@@ -35,13 +38,16 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return AuthScope(
       authProvider: _authProvider,
-      child: MaterialApp(
-        title: 'Talenta',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.system,
-        home: const _AuthGate(),
+      child: RequestScope(
+        requestProvider: _requestProvider,
+        child: MaterialApp(
+          title: 'Talenta',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: ThemeMode.system,
+          home: const _AuthGate(),
+        ),
       ),
     );
   }

@@ -2,8 +2,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/favorite_item.dart';
+import '../models/learn_request.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
+import '../providers/request_provider.dart';
 import '../repositories/favorite_repository.dart';
 import '../theme/app_theme.dart';
 import 'learning_request_form_screen.dart';
@@ -81,6 +83,14 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final SkillItem skill = widget.skill;
+    final String currentUid = AuthScope.maybeOf(context)?.user?.uid ?? '';
+    final LearnRequest? liveRequest = RequestScope.maybeOf(context)
+        ?.latestRequestForSkill(skillId: skill.id, learnerUid: currentUid);
+    final bool hasLiveRequest = liveRequest != null;
+    final bool isDisabled = _requestSent || hasLiveRequest;
+    final String buttonLabel = liveRequest != null
+        ? 'Request ${liveRequest.statusEnum.label}'
+        : (_requestSent ? 'Request Sent' : 'Request to Learn');
     final String description = skill.description.trim().isNotEmpty
         ? skill.description.trim()
         : 'Learn ${skill.title} with ${skill.mentorName} through hands-on guidance, practical feedback, and structured sessions.';
@@ -279,15 +289,13 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton.icon(
-            onPressed: _requestSent ? null : _requestToLearn,
+            onPressed: isDisabled ? null : _requestToLearn,
             icon: Icon(
-              _requestSent
+              isDisabled
                   ? Icons.check_circle_outline
                   : Icons.school_outlined,
             ),
-            label: Text(
-              _requestSent ? 'Request Sent' : 'Request to Learn',
-            ),
+            label: Text(buttonLabel),
           ),
         ],
       ),

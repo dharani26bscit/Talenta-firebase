@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import 'package:talenta/models/favorite_item.dart';
 import 'package:talenta/models/learn_request.dart';
 import 'package:talenta/models/skill_item.dart';
 import 'package:talenta/models/user_profile.dart';
+import 'package:talenta/providers/request_provider.dart';
 import 'package:talenta/services/firestore_collections.dart';
 import 'package:talenta/screens/create_screen.dart';
 import 'package:talenta/screens/edit_profile_screen.dart';
@@ -1013,5 +1016,83 @@ void main() {
       ),
       isFalse,
     );
+  });
+
+  testWidgets(
+      'RequestScope automatically updates request status across screens from stream',
+      (WidgetTester tester) async {
+    final StreamController<List<LearnRequest>> controller =
+        StreamController<List<LearnRequest>>.broadcast();
+    final RequestProvider provider =
+        RequestProvider(overrideStream: controller.stream);
+    addTearDown(() async {
+      provider.dispose();
+      await controller.close();
+    });
+
+    await tester.pumpWidget(
+      RequestScope(
+        requestProvider: provider,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const SkillDetailScreen(
+            skill: SkillItem(
+              id: 's1',
+              title: 'Flutter Streams',
+              mentorName: 'Aarav',
+              category: 'Technology',
+              rating: 4.9,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Request to Learn'), findsOneWidget);
+
+    controller.add(const [
+      LearnRequest(
+        id: 'r1',
+        skillId: 's1',
+        skillTitle: 'Flutter Streams',
+        mentorName: 'Aarav',
+        category: 'Technology',
+        learnerUid: 'u1',
+        learnerName: 'Maya',
+        status: 'Pending',
+      ),
+    ]);
+    await tester.pump();
+    expect(find.text('Request Pending'), findsOneWidget);
+
+    controller.add(const [
+      LearnRequest(
+        id: 'r1',
+        skillId: 's1',
+        skillTitle: 'Flutter Streams',
+        mentorName: 'Aarav',
+        category: 'Technology',
+        learnerUid: 'u1',
+        learnerName: 'Maya',
+        status: 'Accepted',
+      ),
+    ]);
+    await tester.pump();
+    expect(find.text('Request Accepted'), findsOneWidget);
+
+    controller.add(const [
+      LearnRequest(
+        id: 'r1',
+        skillId: 's1',
+        skillTitle: 'Flutter Streams',
+        mentorName: 'Aarav',
+        category: 'Technology',
+        learnerUid: 'u1',
+        learnerName: 'Maya',
+        status: 'Completed',
+      ),
+    ]);
+    await tester.pump();
+    expect(find.text('Request Completed'), findsOneWidget);
   });
 }
