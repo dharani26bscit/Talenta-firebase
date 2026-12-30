@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/user_profile.dart';
+import '../services/firestore_collections.dart';
 
 class UserRepository {
   UserRepository({FirebaseFirestore? firestore})
@@ -9,7 +10,7 @@ class UserRepository {
   final FirebaseFirestore _firestore;
 
   CollectionReference<Map<String, dynamic>> get _users =>
-      _firestore.collection('users');
+      _firestore.collection(FirestoreCollections.users);
 
   Future<void> saveUserProfile(UserProfile profile) async {
     await _users.doc(profile.uid).set(

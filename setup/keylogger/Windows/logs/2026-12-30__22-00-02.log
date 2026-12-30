@@ -1,2 +1,6 @@
 _ans_[BACKSPACE][BACKSPACE]d_sorting_by_newest,rating_and_alphabatical_order
 git_add_.
+git_commit_-m_[RSHIFT]'prompt15-filters[RSHIFT]'
+git_push
+display_skill_description,mentor_name,[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]profile,category,rating_and_request_to_learn_option
+git_add_.

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/learn_request.dart';
+import '../services/firestore_collections.dart';
 
 class RequestRepository {
   RequestRepository({FirebaseFirestore? firestore})
@@ -9,7 +10,7 @@ class RequestRepository {
   final FirebaseFirestore _firestore;
 
   CollectionReference<Map<String, dynamic>> get _requests =>
-      _firestore.collection('requests');
+      _firestore.collection(FirestoreCollections.requests);
 
   Stream<List<LearnRequest>> watchRequests() {
     return _requests

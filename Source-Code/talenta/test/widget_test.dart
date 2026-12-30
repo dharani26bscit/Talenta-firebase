@@ -2,7 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:talenta/main.dart';
+import 'package:talenta/models/app_notification.dart';
+import 'package:talenta/models/chat_thread.dart';
+import 'package:talenta/models/favorite_item.dart';
+import 'package:talenta/models/learn_request.dart';
 import 'package:talenta/models/skill_item.dart';
+import 'package:talenta/models/user_profile.dart';
+import 'package:talenta/services/firestore_collections.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/signup_screen.dart';
@@ -393,5 +399,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Request Sent'), findsOneWidget);
+  });
+
+  test('Firestore collection models serialize and deserialize cleanly', () {
+    final DateTime now = DateTime(2026, 12, 30, 22, 10);
+
+    expect(FirestoreCollections.users, 'users');
+    expect(FirestoreCollections.skills, 'skills');
+    expect(FirestoreCollections.requests, 'requests');
+    expect(FirestoreCollections.chats, 'chats');
+    expect(FirestoreCollections.favorites, 'favorites');
+    expect(FirestoreCollections.notifications, 'notifications');
+
+    final UserProfile user = UserProfile(
+      uid: 'u1',
+      name: 'Aarav',
+      email: 'aarav@example.com',
+      createdAt: now,
+    );
+    expect(UserProfile.fromMap(user.toMap()).email, 'aarav@example.com');
+
+    final LearnRequest req = LearnRequest(
+      id: 'r1',
+      skillId: 's1',
+      skillTitle: 'Flutter',
+      mentorName: 'Aarav',
+      category: 'Technology',
+      learnerUid: 'u2',
+      learnerName: 'Maya',
+      createdAt: now,
+    );
+    expect(LearnRequest.fromMap('r1', req.toMap()).status, 'Pending');
+
+    final ChatThread thread = ChatThread(
+      id: 'c1',
+      participantIds: const ['u1', 'u2'],
+      participantNames: const {'u1': 'Aarav', 'u2': 'Maya'},
+      lastMessage: 'Hi!',
+      lastSenderId: 'u1',
+      updatedAt: now,
+      unreadCount: 1,
+    );
+    expect(ChatThread.fromMap('c1', thread.toMap()).lastMessage, 'Hi!');
+
+    final ChatMessage msg = ChatMessage(
+      id: 'm1',
+      senderId: 'u1',
+      senderName: 'Aarav',
+      text: 'Welcome!',
+      sentAt: now,
+    );
+    expect(ChatMessage.fromMap('m1', msg.toMap()).text, 'Welcome!');
+
+    final FavoriteItem fav = FavoriteItem(
+      id: 'f1',
+      userId: 'u1',
+      skillId: 's1',
+      skillTitle: 'Flutter',
+      mentorName: 'Aarav',
+      category: 'Technology',
+      rating: 4.9,
+      createdAt: now,
+    );
+    expect(FavoriteItem.fromMap('f1', fav.toMap()).rating, 4.9);
+
+    final AppNotification notif = AppNotification(
+      id: 'n1',
+      userId: 'u1',
+      title: 'New Request',
+      body: 'Maya wants to learn Flutter',
+      type: 'request',
+      referenceId: 'r1',
+      createdAt: now,
+    );
+    expect(AppNotification.fromMap('n1', notif.toMap()).isRead, isFalse);
   });
 }
