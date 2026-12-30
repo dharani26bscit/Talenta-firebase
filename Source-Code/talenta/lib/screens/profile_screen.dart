@@ -6,6 +6,7 @@ import '../models/user_profile.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
+import 'my_skills_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -84,6 +85,23 @@ class ProfileScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.workspace_premium_outlined,
+                    color: colorScheme.primary,
+                  ),
+                  title: const Text('My Published Skills'),
+                  subtitle: const Text('View, edit, or delete your skills'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MySkillsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(),
                 ListTile(
                   leading: Icon(Icons.verified_user_outlined, color: colorScheme.primary),
                   title: const Text('Account & Security'),

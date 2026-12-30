@@ -13,6 +13,7 @@ import 'package:talenta/screens/create_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
+import 'package:talenta/screens/my_skills_screen.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/screens/skill_detail_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
@@ -560,5 +561,60 @@ void main() {
       find.text('Published "Watercolor Landscapes" in Art.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('MySkillsScreen lets users view, edit, and delete their skills', (
+    WidgetTester tester,
+  ) async {
+    SkillItem? updatedSkill;
+    String? deletedId;
+
+    final Stream<List<SkillItem>> stream = Stream.value(const [
+      SkillItem(
+        id: 'skill-99',
+        title: 'Flutter Animations',
+        mentorName: 'Aarav Menon',
+        category: 'Technology',
+        rating: 4.9,
+        ownerId: 'u1',
+        description: 'Build smooth custom animations in Flutter.',
+      ),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: MySkillsScreen(
+          skillsStream: stream,
+          onUpdateSkill: (skill) async {
+            updatedSkill = skill;
+          },
+          onDeleteSkill: (id) async {
+            deletedId = id;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Flutter Animations'), findsOneWidget);
+
+    // Edit skill
+    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Skill Title'),
+      'Flutter Motion Design',
+    );
+    await tester.tap(find.text('Save Changes'));
+    await tester.pumpAndSettle();
+    expect(updatedSkill?.title, 'Flutter Motion Design');
+
+    // Delete skill
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(deletedId, 'skill-99');
   });
 }

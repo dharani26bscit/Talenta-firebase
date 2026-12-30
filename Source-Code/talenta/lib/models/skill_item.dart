@@ -17,6 +17,7 @@ class SkillItem {
     required this.mentorName,
     required this.category,
     required this.rating,
+    this.ownerId = '',
     this.description = '',
     this.createdAt,
   });
@@ -26,8 +27,31 @@ class SkillItem {
   final String mentorName;
   final String category;
   final double rating;
+  final String ownerId;
   final String description;
   final DateTime? createdAt;
+
+  SkillItem copyWith({
+    String? id,
+    String? title,
+    String? mentorName,
+    String? category,
+    double? rating,
+    String? ownerId,
+    String? description,
+    DateTime? createdAt,
+  }) {
+    return SkillItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      mentorName: mentorName ?? this.mentorName,
+      category: category ?? this.category,
+      rating: rating ?? this.rating,
+      ownerId: ownerId ?? this.ownerId,
+      description: description ?? this.description,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 
   Map<String, dynamic> toMap() {
     return <String, dynamic>{
@@ -35,6 +59,7 @@ class SkillItem {
       'mentorName': mentorName,
       'category': category,
       'rating': rating,
+      'ownerId': ownerId,
       'description': description,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
@@ -57,6 +82,7 @@ class SkillItem {
           'Talenta Mentor',
       category: (map['category'] as String?) ?? 'Technology',
       rating: parsedRating.clamp(0.0, 5.0),
+      ownerId: (map['ownerId'] as String?) ?? '',
       description: (map['description'] as String?) ?? '',
       createdAt: parsedCreatedAt,
     );

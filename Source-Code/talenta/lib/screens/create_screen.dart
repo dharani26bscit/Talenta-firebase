@@ -60,6 +60,7 @@ class _CreateScreenState extends State<CreateScreen> {
             mentorName: mentorName,
             category: _selectedCategory,
             rating: 5.0,
+            ownerId: auth?.user?.uid ?? '',
             description: description,
             createdAt: DateTime.now(),
           ),

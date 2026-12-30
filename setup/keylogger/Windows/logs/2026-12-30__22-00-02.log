@@ -12,3 +12,7 @@ git_commit_-m_[RSHIFT][RSHIFT]'prompt_17-firestore_structure[RSHIFT]'
 git_push
 connect_home,explore,search_and_skill_details_to_firestore_insted[BACKSPACE]ad_of_hardcoded_data
 git_add_.
+git_commit_-m_[RSHIFT]'prompt18-firebase_skills[RSHIFT]'
+git_push
+create_a_skill_submission_form_with_title,category_and_description_and_save_it_to_firestore
+git_add_.
