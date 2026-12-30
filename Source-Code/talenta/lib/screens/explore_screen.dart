@@ -12,19 +12,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String _selectedCategory = 'All';
   String _query = '';
 
-  static const List<String> _categories = [
-    'All',
-    'Design',
-    'Flutter',
-    'Backend',
-    'AI / ML',
+  static const List<({String label, IconData icon})> _categories = [
+    (label: 'All', icon: Icons.apps_rounded),
+    (label: 'Technology', icon: Icons.memory_rounded),
+    (label: 'Art', icon: Icons.palette_outlined),
+    (label: 'Music', icon: Icons.music_note_rounded),
+    (label: 'Language', icon: Icons.translate_rounded),
+    (label: 'Fitness', icon: Icons.fitness_center_rounded),
+    (label: 'Business', icon: Icons.business_center_outlined),
   ];
 
   static const List<({String name, String role, String category})> _items = [
-    (name: 'Aarav Menon', role: 'Flutter & Firebase Engineer', category: 'Flutter'),
-    (name: 'Maya Lin', role: 'Product & UI/UX Designer', category: 'Design'),
-    (name: 'Liam Carter', role: 'Cloud & Firestore Architect', category: 'Backend'),
-    (name: 'Zoya Khan', role: 'Applied ML Engineer', category: 'AI / ML'),
+    (name: 'Aarav Menon', role: 'Flutter & Firebase Engineer', category: 'Technology'),
+    (name: 'Maya Lin', role: 'Digital Illustrator & UI Designer', category: 'Art'),
+    (name: 'Noah Brooks', role: 'Music Producer & Guitarist', category: 'Music'),
+    (name: 'Sofia Vega', role: 'Spanish & French Coach', category: 'Language'),
+    (name: 'Liam Carter', role: 'Strength & Mobility Trainer', category: 'Fitness'),
+    (name: 'Zoya Khan', role: 'Startup Strategy Consultant', category: 'Business'),
   ];
 
   @override
@@ -70,14 +74,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: _categories.map((category) {
-                final bool selected = _selectedCategory == category;
+                final bool selected = _selectedCategory == category.label;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(category),
+                    avatar: Icon(
+                      category.icon,
+                      size: 18,
+                      color: selected
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.primary,
+                    ),
+                    label: Text(category.label),
                     selected: selected,
                     onSelected: (_) =>
-                        setState(() => _selectedCategory = category),
+                        setState(() => _selectedCategory = category.label),
                   ),
                 );
               }).toList(),

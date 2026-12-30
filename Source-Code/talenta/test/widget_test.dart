@@ -105,6 +105,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Skill Categories'), findsOneWidget);
+    expect(find.text('Technology'), findsWidgets);
+    expect(find.text('Art'), findsWidgets);
+    expect(find.text('Music'), findsWidgets);
     expect(find.text('Featured Skills'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Recent Opportunities'),

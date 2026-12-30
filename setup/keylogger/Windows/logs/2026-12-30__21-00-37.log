@@ -14,3 +14,7 @@ PROMPT9
 
 IMPLEMENT_FORGOT_PASSWORD,LOGOUT,AUTHENTICATION_STATE_MANAGEMENT_AND_PERSISTENT_LOGIN_SESSIONS
 GIT_[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][CAPSLOCK]git_add_.
+git_commit_-m_[RSHIFT]'prompt9-password_ans[BACKSPACE]d_d[BACKSPACE]sessions[RSHIFT]'
+git_push
+create_a_homescreen_with_welcome_message,search_bar,skill_categories,featured_skills_and_recent_oppurtun[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]ortunities
+git_add_.

@@ -20,41 +20,54 @@ class _HomeScreenState extends State<HomeScreen> {
   String _selectedCategory = 'All';
   String _query = '';
 
-  static const List<String> _categories = [
-    'All',
-    'Flutter',
-    'UI/UX Design',
-    'Firebase',
-    'Backend',
-    'AI / ML',
+  static const List<({String label, IconData icon})> _categories = [
+    (label: 'All', icon: Icons.apps_rounded),
+    (label: 'Technology', icon: Icons.memory_rounded),
+    (label: 'Art', icon: Icons.palette_outlined),
+    (label: 'Music', icon: Icons.music_note_rounded),
+    (label: 'Language', icon: Icons.translate_rounded),
+    (label: 'Fitness', icon: Icons.fitness_center_rounded),
+    (label: 'Business', icon: Icons.business_center_outlined),
   ];
 
   static const List<
       ({String title, String mentor, String category, String level})>
       _featuredSkills = [
     (
-      title: 'Flutter Architecture',
+      title: 'Flutter & Cloud Architecture',
       mentor: 'Aarav Menon',
-      category: 'Flutter',
+      category: 'Technology',
       level: 'Advanced',
     ),
     (
-      title: 'Design Systems in Figma',
+      title: 'Digital Illustration & Color',
       mentor: 'Maya Lin',
-      category: 'UI/UX Design',
+      category: 'Art',
       level: 'Intermediate',
     ),
     (
-      title: 'Cloud Firestore Modeling',
-      mentor: 'Liam Carter',
-      category: 'Firebase',
-      level: 'Intermediate',
-    ),
-    (
-      title: 'Applied LLM Workflows',
-      mentor: 'Zoya Khan',
-      category: 'AI / ML',
+      title: 'Acoustic Guitar & Theory',
+      mentor: 'Noah Brooks',
+      category: 'Music',
       level: 'Beginner',
+    ),
+    (
+      title: 'Conversational Spanish',
+      mentor: 'Sofia Vega',
+      category: 'Language',
+      level: 'Intermediate',
+    ),
+    (
+      title: 'Strength & Mobility Coaching',
+      mentor: 'Liam Carter',
+      category: 'Fitness',
+      level: 'Intermediate',
+    ),
+    (
+      title: 'Startup Pitch & Strategy',
+      mentor: 'Zoya Khan',
+      category: 'Business',
+      level: 'Advanced',
     ),
   ];
 
@@ -62,28 +75,40 @@ class _HomeScreenState extends State<HomeScreen> {
       ({String title, String postedBy, String category, String tag})>
       _recentOpportunities = [
     (
-      title: 'Mobile App UI Redesign',
+      title: 'Mobile App UI & Flutter Build',
       postedBy: 'Nova Studio',
-      category: 'UI/UX Design',
+      category: 'Technology',
       tag: 'Remote',
     ),
     (
-      title: 'Firebase Auth & Realtime Sync',
-      postedBy: 'Talenta Labs',
-      category: 'Firebase',
-      tag: '2 Weeks',
-    ),
-    (
-      title: 'Cross-Platform Booking App',
-      postedBy: 'Orbit Health',
-      category: 'Flutter',
+      title: 'Brand Mural & Cover Art',
+      postedBy: 'Canvas Co.',
+      category: 'Art',
       tag: 'Paid',
     ),
     (
-      title: 'REST API & Cloud Functions',
-      postedBy: 'Pulse FinTech',
-      category: 'Backend',
+      title: 'Podcast Intro Jingle Mixing',
+      postedBy: 'Echo Media',
+      category: 'Music',
       tag: 'Contract',
+    ),
+    (
+      title: 'Bilingual Workshop Host',
+      postedBy: 'Lingua Hub',
+      category: 'Language',
+      tag: 'Part-Time',
+    ),
+    (
+      title: 'Morning HIIT Group Coach',
+      postedBy: 'Pulse Studio',
+      category: 'Fitness',
+      tag: 'On-Site',
+    ),
+    (
+      title: 'Go-To-Market Growth Advisor',
+      postedBy: 'Orbit Labs',
+      category: 'Business',
+      tag: 'Advisory',
     ),
   ];
 
@@ -198,13 +223,21 @@ class _HomeScreenState extends State<HomeScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: _categories.map((category) {
+                final bool isSelected = _selectedCategory == category.label;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(category),
-                    selected: _selectedCategory == category,
+                    avatar: Icon(
+                      category.icon,
+                      size: 18,
+                      color: isSelected
+                          ? colorScheme.onPrimaryContainer
+                          : colorScheme.primary,
+                    ),
+                    label: Text(category.label),
+                    selected: isSelected,
                     onSelected: (_) =>
-                        setState(() => _selectedCategory = category),
+                        setState(() => _selectedCategory = category.label),
                   ),
                 );
               }).toList(),
