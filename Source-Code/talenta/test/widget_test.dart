@@ -5,6 +5,7 @@ import 'package:talenta/main.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/signup_screen.dart';
 import 'package:talenta/theme/app_theme.dart';
+import 'package:talenta/widgets/skill_card.dart';
 
 void main() {
   testWidgets('LoginScreen toggles password visibility and navigates to Signup', (
@@ -147,5 +148,32 @@ void main() {
     ));
     await tester.pump();
     expect(find.text('Talenta Member'), findsOneWidget);
+  });
+
+  testWidgets('SkillCard displays title, mentor name, category, and rating', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(16),
+            child: SkillCard(
+              title: 'Flutter Animations',
+              mentorName: 'Aarav Menon',
+              category: 'Technology',
+              rating: 4.9,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Flutter Animations'), findsOneWidget);
+    expect(find.text('Aarav Menon'), findsOneWidget);
+    expect(find.text('Technology'), findsOneWidget);
+    expect(find.text('4.9'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
   });
 }

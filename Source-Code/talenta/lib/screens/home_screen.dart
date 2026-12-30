@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/skill_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -31,43 +32,54 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   static const List<
-      ({String title, String mentor, String category, String level})>
-      _featuredSkills = [
+      ({
+        String title,
+        String mentor,
+        String category,
+        double rating,
+        IconData icon,
+      })> _featuredSkills = [
     (
       title: 'Flutter & Cloud Architecture',
       mentor: 'Aarav Menon',
       category: 'Technology',
-      level: 'Advanced',
+      rating: 4.9,
+      icon: Icons.memory_rounded,
     ),
     (
       title: 'Digital Illustration & Color',
       mentor: 'Maya Lin',
       category: 'Art',
-      level: 'Intermediate',
+      rating: 4.8,
+      icon: Icons.palette_outlined,
     ),
     (
       title: 'Acoustic Guitar & Theory',
       mentor: 'Noah Brooks',
       category: 'Music',
-      level: 'Beginner',
+      rating: 4.7,
+      icon: Icons.music_note_rounded,
     ),
     (
       title: 'Conversational Spanish',
       mentor: 'Sofia Vega',
       category: 'Language',
-      level: 'Intermediate',
+      rating: 4.9,
+      icon: Icons.translate_rounded,
     ),
     (
       title: 'Strength & Mobility Coaching',
       mentor: 'Liam Carter',
       category: 'Fitness',
-      level: 'Intermediate',
+      rating: 4.8,
+      icon: Icons.fitness_center_rounded,
     ),
     (
       title: 'Startup Pitch & Strategy',
       mentor: 'Zoya Khan',
       category: 'Business',
-      level: 'Advanced',
+      rating: 4.9,
+      icon: Icons.business_center_outlined,
     ),
   ];
 
@@ -133,8 +145,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final String q = _query.trim().toLowerCase();
 
-    final List<({String title, String mentor, String category, String level})>
-        skills = _featuredSkills.where((skill) {
+    final List<
+        ({
+          String title,
+          String mentor,
+          String category,
+          double rating,
+          IconData icon,
+        })> skills = _featuredSkills.where((skill) {
       final bool matchesCategory =
           _selectedCategory == 'All' || skill.category == _selectedCategory;
       final bool matchesQuery = q.isEmpty ||
@@ -270,80 +288,21 @@ class _HomeScreenState extends State<HomeScreen> {
             )
           else
             SizedBox(
-              height: 158,
+              height: 204,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: skills.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   final skill = skills[index];
-                  return SizedBox(
+                  return SkillCard(
                     width: 236,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                CircleAvatar(
-                                  radius: 16,
-                                  backgroundColor: colorScheme.primaryContainer,
-                                  foregroundColor:
-                                      colorScheme.onPrimaryContainer,
-                                  child: const Icon(
-                                    Icons.auto_awesome,
-                                    size: 16,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Flexible(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: colorScheme.surfaceContainer,
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: colorScheme.outlineVariant,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      skill.level,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.labelMedium,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  skill.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleMedium,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${skill.mentor} • ${skill.category}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    title: skill.title,
+                    mentorName: skill.mentor,
+                    category: skill.category,
+                    rating: skill.rating,
+                    imageIcon: skill.icon,
+                    onTap: () => widget.onNavigateToTab(1),
                   );
                 },
               ),
