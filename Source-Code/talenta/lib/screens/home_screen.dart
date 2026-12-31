@@ -1,13 +1,16 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_notification.dart';
 import '../models/learn_request.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
+import '../repositories/notification_repository.dart';
 import '../repositories/request_repository.dart';
 import '../repositories/skill_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/skill_card.dart';
+import 'notifications_screen.dart';
 import 'skill_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -77,6 +80,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Talenta'),
+        actions: [
+          _NotificationBellButton(uid: auth?.user?.uid ?? ''),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -349,6 +355,45 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _NotificationBellButton extends StatelessWidget {
+  const _NotificationBellButton({required this.uid});
+
+  final String uid;
+
+  @override
+  Widget build(BuildContext context) {
+    final Stream<List<AppNotification>> stream =
+        (Firebase.apps.isNotEmpty && uid.isNotEmpty)
+            ? NotificationRepository().watchUserNotifications(uid)
+            : Stream.value(const <AppNotification>[]);
+
+    return StreamBuilder<List<AppNotification>>(
+      stream: stream,
+      builder: (context, snapshot) {
+        final int unreadCount = (snapshot.data ?? const <AppNotification>[])
+            .where((n) => !n.isRead)
+            .length;
+        return IconButton(
+          tooltip: 'Notifications',
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const NotificationsScreen(),
+              ),
+            );
+          },
+          icon: Badge(
+            isLabelVisible: unreadCount > 0,
+            label: Text('$unreadCount'),
+            child: const Icon(Icons.notifications_outlined),
+          ),
+        );
+      },
     );
   }
 }

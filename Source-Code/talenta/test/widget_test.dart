@@ -23,6 +23,7 @@ import 'package:talenta/screens/learning_request_form_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/mentor_profile_screen.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
+import 'package:talenta/screens/notifications_screen.dart';
 import 'package:talenta/screens/profile_screen.dart';
 import 'package:talenta/screens/request_screen.dart';
 import 'package:talenta/screens/saved_skills_screen.dart';
@@ -1374,5 +1375,68 @@ void main() {
       find.text('Clear explanations and practical code feedback!'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'NotificationsScreen displays request, acceptance, rejection, and completed notifications and marks read',
+      (WidgetTester tester) async {
+    String? markedReadId;
+    final DateTime now = DateTime(2026, 12, 31, 8, 10);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: NotificationsScreen(
+          notificationsStream: Stream.value([
+            AppNotification(
+              id: 'n1',
+              userId: 'u1',
+              title: 'New Learning Request',
+              body: 'Maya requested to learn Flutter.',
+              type: 'request',
+              createdAt: now,
+            ),
+            AppNotification(
+              id: 'n2',
+              userId: 'u1',
+              title: 'Request Accepted',
+              body: 'Aarav accepted your request.',
+              type: 'acceptance',
+              createdAt: now,
+            ),
+            AppNotification(
+              id: 'n3',
+              userId: 'u1',
+              title: 'Request Rejected',
+              body: 'Noah declined your request.',
+              type: 'rejection',
+              createdAt: now,
+            ),
+            AppNotification(
+              id: 'n4',
+              userId: 'u1',
+              title: 'Exchange Completed',
+              body: 'Skill exchange marked completed.',
+              type: 'completed',
+              isRead: true,
+              createdAt: now,
+            ),
+          ]),
+          onMarkAsRead: (id) async {
+            markedReadId = id;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('New Learning Request'), findsOneWidget);
+    expect(find.text('Request Accepted'), findsOneWidget);
+    expect(find.text('Request Rejected'), findsOneWidget);
+    expect(find.text('Exchange Completed'), findsOneWidget);
+
+    await tester.tap(find.text('New Learning Request'));
+    await tester.pump();
+    expect(markedReadId, 'n1');
   });
 }

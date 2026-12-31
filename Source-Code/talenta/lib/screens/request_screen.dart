@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../repositories/request_repository.dart';
 import '../repositories/review_repository.dart';
 import 'chats_screen.dart';
+import 'notifications_screen.dart';
 
 class RequestScreen extends StatefulWidget {
   const RequestScreen({
@@ -209,6 +210,17 @@ class _RequestScreenState extends State<RequestScreen> {
         appBar: AppBar(
           title: const Text('Request'),
           actions: [
+            IconButton(
+              tooltip: 'Notifications',
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const NotificationsScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.notifications_outlined),
+            ),
             IconButton(
               tooltip: 'Chats',
               onPressed: () {
