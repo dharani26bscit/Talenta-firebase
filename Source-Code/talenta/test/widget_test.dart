@@ -134,13 +134,13 @@ void main() {
     expect(find.text('Technology'), findsWidgets);
     expect(find.text('Art'), findsWidgets);
     expect(find.text('Music'), findsWidgets);
-    expect(find.text('Featured Skills'), findsOneWidget);
+    expect(find.text('Recent Skill Offers'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Recent Opportunities'),
+      find.text('Request Updates'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Recent Opportunities'), findsOneWidget);
+    expect(find.text('Request Updates'), findsOneWidget);
 
     // Switch to Explore.
     await tester.tap(find.descendant(
@@ -518,6 +518,28 @@ void main() {
         category: 'Art',
         learnerUid: 'u2',
         learnerName: 'Noah',
+        status: 'Pending',
+      ),
+      LearnRequest(
+        id: 'r2',
+        skillId: 's2',
+        skillTitle: 'Flutter State Session',
+        mentorName: 'Aarav Menon',
+        category: 'Technology',
+        learnerUid: 'u2',
+        learnerName: 'Noah',
+        status: 'Completed',
+      ),
+    ]);
+
+    final Stream<List<ChatThread>> chatsStream = Stream.value([
+      ChatThread(
+        id: 'c1',
+        participantIds: const ['u1', 'u2'],
+        participantNames: const {'u1': 'Aarav', 'u2': 'Maya Lin'},
+        lastMessage: 'See you at 5 PM!',
+        lastSenderId: 'u2',
+        updatedAt: DateTime(2026, 12, 31, 8, 10),
       ),
     ]);
 
@@ -528,6 +550,7 @@ void main() {
           onNavigateToTab: (_) {},
           skillsStream: skillsStream,
           requestsStream: requestsStream,
+          chatsStream: chatsStream,
         ),
       ),
     );
@@ -540,6 +563,20 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Mobile UI Workshop'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Flutter State Session'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Flutter State Session'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('See you at 5 PM!'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('See you at 5 PM!'), findsOneWidget);
   });
 
   testWidgets('CreateScreen validates skill title and description and submits', (

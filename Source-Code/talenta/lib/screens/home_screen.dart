@@ -2,14 +2,17 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/app_notification.dart';
+import '../models/chat_thread.dart';
 import '../models/learn_request.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
+import '../repositories/chat_repository.dart';
 import '../repositories/notification_repository.dart';
 import '../repositories/request_repository.dart';
 import '../repositories/skill_repository.dart';
 import '../theme/app_theme.dart';
 import '../widgets/skill_card.dart';
+import 'chat_detail_screen.dart';
 import 'notifications_screen.dart';
 import 'skill_detail_screen.dart';
 
@@ -19,11 +22,13 @@ class HomeScreen extends StatefulWidget {
     required this.onNavigateToTab,
     this.skillsStream,
     this.requestsStream,
+    this.chatsStream,
   });
 
   final ValueChanged<int> onNavigateToTab;
   final Stream<List<SkillItem>>? skillsStream;
   final Stream<List<LearnRequest>>? requestsStream;
+  final Stream<List<ChatThread>>? chatsStream;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -56,6 +61,24 @@ class _HomeScreenState extends State<HomeScreen> {
     return RequestRepository().watchRequests();
   }
 
+  Stream<List<ChatThread>> _resolveChatsStream(String uid) {
+    if (widget.chatsStream != null) return widget.chatsStream!;
+    if (Firebase.apps.isEmpty || uid.isEmpty) {
+      return Stream.value(const <ChatThread>[]);
+    }
+    return ChatRepository().watchUserChats(uid);
+  }
+
+  String _chatPartnerName(ChatThread thread, String uid) {
+    for (final MapEntry<String, String> entry
+        in thread.participantNames.entries) {
+      if (entry.key != uid && entry.value.trim().isNotEmpty) {
+        return entry.value;
+      }
+    }
+    return 'Talenta Chat';
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -67,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colorScheme = theme.colorScheme;
     final AppAuthProvider? auth = AuthScope.maybeOf(context);
+    final String uid = auth?.user?.uid ?? '';
     final String? rawName =
         auth?.profile?.name.trim().isNotEmpty == true
             ? auth!.profile!.name.trim()
@@ -81,12 +105,14 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Talenta'),
         actions: [
-          _NotificationBellButton(uid: auth?.user?.uid ?? ''),
+          _NotificationBellButton(uid: uid),
         ],
       ),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -111,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Discover skills, connect with creators, and explore new opportunities.',
+                  'Discover skills, track request updates, and continue your chats.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: Colors.white.withValues(alpha: 0.9),
                   ),
@@ -173,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Featured Skills',
+                'Recent Skill Offers',
                 style: theme.textTheme.titleLarge,
               ),
               TextButton(
@@ -198,7 +224,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Text(
-                      'Unable to load skills from Firestore.',
+                      'Unable to load skill offers from Firestore.',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -215,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     )
                     .toList(),
-                SkillSortOrder.rating,
+                SkillSortOrder.newest,
               );
 
               if (filtered.isEmpty) {
@@ -224,8 +250,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.all(20),
                     child: Text(
                       allSkills.isEmpty
-                          ? 'No skills in Firestore yet. Create one to get started!'
-                          : 'No featured skills match your filter.',
+                          ? 'No skill offers in Firestore yet.'
+                          : 'No skill offers match your filter.',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -261,42 +287,9 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
           const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Recent Opportunities',
-                style: theme.textTheme.titleLarge,
-              ),
-              TextButton(
-                onPressed: () => widget.onNavigateToTab(2),
-                child: const Text('Post new'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           StreamBuilder<List<LearnRequest>>(
             stream: _resolveRequestsStream(),
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting &&
-                  !snapshot.hasData) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (snapshot.hasError) {
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      'Unable to load opportunities from Firestore.',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                );
-              }
-
               final List<LearnRequest> allRequests = snapshot.data ?? const [];
               final List<LearnRequest> filtered = allRequests.where((req) {
                 final bool matchesCategory = _selectedCategory == 'All' ||
@@ -310,14 +303,130 @@ class _HomeScreenState extends State<HomeScreen> {
                 return matchesCategory && matchesQuery;
               }).toList();
 
-              if (filtered.isEmpty) {
+              final List<LearnRequest> requestUpdates = filtered
+                  .where((r) => r.statusEnum != RequestStatus.completed)
+                  .toList();
+              final List<LearnRequest> completedExchanges = filtered
+                  .where((r) => r.statusEnum == RequestStatus.completed)
+                  .toList();
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Request Updates',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      TextButton(
+                        onPressed: () => widget.onNavigateToTab(3),
+                        child: const Text('View all'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (requestUpdates.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'No recent request updates.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    )
+                  else
+                    ...requestUpdates.take(3).map(
+                          (req) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 8,
+                                ),
+                                leading: CircleAvatar(
+                                  backgroundColor:
+                                      colorScheme.secondaryContainer,
+                                  foregroundColor:
+                                      colorScheme.onSecondaryContainer,
+                                  child: const Icon(Icons.work_outline),
+                                ),
+                                title: Text(req.skillTitle),
+                                subtitle: Text(
+                                  '${req.mentorName} • ${req.category}',
+                                ),
+                                trailing: Chip(label: Text(req.statusEnum.label)),
+                                onTap: () => widget.onNavigateToTab(3),
+                              ),
+                            ),
+                          ),
+                        ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Completed Exchanges',
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  if (completedExchanges.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'No completed exchanges yet.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    )
+                  else
+                    ...completedExchanges.take(3).map(
+                          (req) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 8,
+                                ),
+                                leading: CircleAvatar(
+                                  backgroundColor: colorScheme.primaryContainer,
+                                  foregroundColor:
+                                      colorScheme.onPrimaryContainer,
+                                  child: const Icon(Icons.task_alt_rounded),
+                                ),
+                                title: Text(req.skillTitle),
+                                subtitle: Text(
+                                  '${req.learnerName} ↔ ${req.mentorName}',
+                                ),
+                                trailing: const Chip(label: Text('Completed')),
+                                onTap: () => widget.onNavigateToTab(3),
+                              ),
+                            ),
+                          ),
+                        ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Chat Activity',
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 10),
+          StreamBuilder<List<ChatThread>>(
+            stream: _resolveChatsStream(uid),
+            builder: (context, snapshot) {
+              final List<ChatThread> chats =
+                  snapshot.data ?? const <ChatThread>[];
+              if (chats.isEmpty) {
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: Text(
-                      allRequests.isEmpty
-                          ? 'No recent opportunities in Firestore yet.'
-                          : 'No recent opportunities match your filter.',
+                      'No recent chat activity.',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -325,40 +434,51 @@ class _HomeScreenState extends State<HomeScreen> {
               }
 
               return Column(
-                children: filtered
-                    .map(
-                      (req) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Card(
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 10,
-                            ),
-                            leading: CircleAvatar(
-                              backgroundColor: colorScheme.secondaryContainer,
-                              foregroundColor: colorScheme.onSecondaryContainer,
-                              child: const Icon(Icons.work_outline),
-                            ),
-                            title: Text(req.skillTitle),
-                            subtitle:
-                                Text('${req.mentorName} • ${req.category}'),
-                            trailing: Chip(label: Text(req.status)),
-                            onTap: () => widget.onNavigateToTab(3),
-                          ),
+                children: chats.take(3).map((thread) {
+                  final String partner = _chatPartnerName(thread, uid);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Card(
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
                         ),
+                        leading: CircleAvatar(
+                          backgroundColor: colorScheme.primaryContainer,
+                          foregroundColor: colorScheme.onPrimaryContainer,
+                          child: const Icon(Icons.chat_bubble_outline),
+                        ),
+                        title: Text(partner),
+                        subtitle: Text(
+                          thread.lastMessage,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ChatDetailScreen(
+                                thread: thread,
+                                currentUid: uid,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    )
-                    .toList(),
+                    ),
+                  );
+                }).toList(),
               );
             },
           ),
         ],
+        ),
       ),
     );
   }
 }
-
 
 class _NotificationBellButton extends StatelessWidget {
   const _NotificationBellButton({required this.uid});
