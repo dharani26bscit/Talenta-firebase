@@ -11,6 +11,7 @@ import '../repositories/skill_repository.dart';
 import '../repositories/user_repository.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_states.dart';
 import 'edit_profile_screen.dart';
 import 'login_screen.dart';
 import 'my_skills_screen.dart';
@@ -127,7 +128,8 @@ class ProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Profile'),
       ),
-      body: StreamBuilder<UserProfile?>(
+      body: AppResponsiveBody(
+        child: StreamBuilder<UserProfile?>(
         stream: _resolveProfileStream(context, uid),
         builder: (context, profileSnapshot) {
           final UserProfile? profile =
@@ -446,6 +448,7 @@ class ProfileScreen extends StatelessWidget {
             },
           );
         },
+        ),
       ),
     );
   }

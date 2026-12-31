@@ -6,6 +6,7 @@ import '../models/skill_review.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/request_repository.dart';
 import '../repositories/review_repository.dart';
+import '../widgets/app_states.dart';
 import 'chats_screen.dart';
 import 'notifications_screen.dart';
 
@@ -195,7 +196,6 @@ class _RequestScreenState extends State<RequestScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final AppAuthProvider? auth = AuthScope.maybeOf(context);
     final String uid = widget.currentUid ?? auth?.user?.uid ?? '';
     final String userName = (widget.currentUserName ??
@@ -245,8 +245,9 @@ class _RequestScreenState extends State<RequestScreen> {
             ],
           ),
         ),
-        body: Column(
-          children: [
+        body: AppResponsiveBody(
+          child: Column(
+            children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
               child: SizedBox(
@@ -272,18 +273,14 @@ class _RequestScreenState extends State<RequestScreen> {
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting &&
                       !snapshot.hasData) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const AppLoadingState(
+                      message: 'Loading requests...',
+                    );
                   }
 
                   if (snapshot.hasError) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          'Unable to load requests from Firestore.',
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
+                    return const AppErrorState(
+                      message: 'Unable to load requests from Firestore.',
                     );
                   }
 
@@ -335,6 +332,7 @@ class _RequestScreenState extends State<RequestScreen> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -368,35 +366,15 @@ class _RequestList extends StatelessWidget {
     final ColorScheme colorScheme = theme.colorScheme;
 
     if (requests.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.inbox_outlined,
-                    size: 36,
-                    color: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(emptyTitle, style: theme.textTheme.titleMedium),
-                  if (!isReceivedTab) ...[
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      onPressed: onOpenNewRequest,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Request a Skill'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
+      return AppEmptyState(
+        icon: Icons.inbox_outlined,
+        title: emptyTitle,
+        subtitle: isReceivedTab
+            ? 'Incoming learning requests from learners will appear here.'
+            : 'Request a skill you want to learn and track its progress.',
+        actionLabel: isReceivedTab ? null : 'Request a Skill',
+        actionIcon: Icons.add,
+        onAction: isReceivedTab ? null : onOpenNewRequest,
       );
     }
 

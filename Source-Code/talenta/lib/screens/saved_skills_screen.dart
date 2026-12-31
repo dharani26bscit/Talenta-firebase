@@ -5,6 +5,7 @@ import '../models/favorite_item.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/favorite_repository.dart';
+import '../widgets/app_states.dart';
 import '../widgets/skill_card.dart';
 import 'skill_detail_screen.dart';
 
@@ -47,68 +48,34 @@ class SavedSkillsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Saved Skills'),
       ),
-      body: StreamBuilder<List<FavoriteItem>>(
-        stream: _resolveStream(context),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: AppResponsiveBody(
+        child: StreamBuilder<List<FavoriteItem>>(
+          stream: _resolveStream(context),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const AppLoadingState(message: 'Loading saved skills...');
+            }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Unable to load saved skills from Firestore.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            );
-          }
+            if (snapshot.hasError) {
+              return const AppErrorState(
+                message: 'Unable to load saved skills from Firestore.',
+              );
+            }
 
-          final List<FavoriteItem> favorites =
-              snapshot.data ?? const <FavoriteItem>[];
-          if (favorites.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.favorite_border_rounded,
-                          size: 36,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No saved skills yet.',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Tap the heart icon on any skill to save it here.',
-                          style: theme.textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+            final List<FavoriteItem> favorites =
+                snapshot.data ?? const <FavoriteItem>[];
+            if (favorites.isEmpty) {
+              return const AppEmptyState(
+                icon: Icons.favorite_border_rounded,
+                title: 'No saved skills yet.',
+                subtitle: 'Tap the heart icon on any skill to save it here.',
+              );
+            }
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -152,7 +119,8 @@ class SavedSkillsScreen extends StatelessWidget {
               );
             },
           );
-        },
+          },
+        ),
       ),
     );
   }

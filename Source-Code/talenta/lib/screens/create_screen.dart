@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/skill_repository.dart';
+import '../widgets/app_states.dart';
 
 class CreateScreen extends StatefulWidget {
   const CreateScreen({super.key});
@@ -98,8 +99,10 @@ class _CreateScreenState extends State<CreateScreen> {
       appBar: AppBar(
         title: const Text('Create'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: AppResponsiveBody(
+        maxWidth: 680,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
         children: [
           Card(
             child: Padding(
@@ -211,6 +214,7 @@ class _CreateScreenState extends State<CreateScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

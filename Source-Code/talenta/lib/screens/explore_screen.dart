@@ -6,6 +6,7 @@ import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/favorite_repository.dart';
 import '../repositories/skill_repository.dart';
+import '../widgets/app_states.dart';
 import '../widgets/skill_card.dart';
 import 'skill_detail_screen.dart';
 
@@ -99,8 +100,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       appBar: AppBar(
         title: const Text('Explore'),
       ),
-      body: Column(
-        children: [
+      body: AppResponsiveBody(
+        child: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Column(
@@ -160,35 +162,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const AppLoadingState(message: 'Loading skills...');
                 }
 
                 if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.cloud_off_outlined,
-                                size: 36,
-                                color: colorScheme.error,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Unable to load skills from Firestore.',
-                                style: theme.textTheme.titleMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                  return const AppErrorState(
+                    message: 'Unable to load skills from Firestore.',
                   );
                 }
 
@@ -206,57 +185,30 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 );
 
                 if (filtered.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.explore_outlined,
-                                size: 36,
-                                color: colorScheme.primary,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                allSkills.isEmpty
-                                    ? 'No skills available in Firestore yet.'
-                                    : 'No matching skills found.',
-                                style: theme.textTheme.titleMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                allSkills.isEmpty
-                                    ? 'Add skills to your Firestore "skills" collection or create one in the Create tab.'
-                                    : 'Try adjusting your search or category filter.',
-                                style: theme.textTheme.bodyMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                              if (allSkills.isNotEmpty &&
-                                  (_query.isNotEmpty ||
-                                      _selectedCategory != 'All')) ...[
-                                const SizedBox(height: 16),
-                                OutlinedButton.icon(
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() {
-                                      _query = '';
-                                      _selectedCategory = 'All';
-                                    });
-                                  },
-                                  icon: const Icon(Icons.refresh),
-                                  label: const Text('Reset filters'),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                  final bool hasFilters =
+                      _query.isNotEmpty || _selectedCategory != 'All';
+                  return AppEmptyState(
+                    icon: Icons.explore_outlined,
+                    title: allSkills.isEmpty
+                        ? 'No skills available in Firestore yet.'
+                        : 'No matching skills found.',
+                    subtitle: allSkills.isEmpty
+                        ? 'Add skills to your Firestore "skills" collection or create one in the Create tab.'
+                        : 'Try adjusting your search or category filter.',
+                    actionLabel:
+                        (allSkills.isNotEmpty && hasFilters)
+                            ? 'Reset filters'
+                            : null,
+                    actionIcon: Icons.refresh_rounded,
+                    onAction: (allSkills.isNotEmpty && hasFilters)
+                        ? () {
+                            _searchController.clear();
+                            setState(() {
+                              _query = '';
+                              _selectedCategory = 'All';
+                            });
+                          }
+                        : null,
                   );
                 }
 
@@ -357,6 +309,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

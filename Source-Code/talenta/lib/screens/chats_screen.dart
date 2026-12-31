@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/chat_thread.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/chat_repository.dart';
+import '../widgets/app_states.dart';
 import 'chat_detail_screen.dart';
 
 class ChatsScreen extends StatelessWidget {
@@ -45,48 +46,30 @@ class ChatsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Chats'),
       ),
-      body: StreamBuilder<List<ChatThread>>(
-        stream: _resolveStream(context),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: AppResponsiveBody(
+        child: StreamBuilder<List<ChatThread>>(
+          stream: _resolveStream(context),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const AppLoadingState(message: 'Loading chats...');
+            }
 
-          final List<ChatThread> chats = snapshot.data ?? const <ChatThread>[];
-          if (chats.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.chat_bubble_outline,
-                          size: 36,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No chats yet.',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'A chat is automatically created when a learning request is accepted.',
-                          style: theme.textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+            if (snapshot.hasError) {
+              return const AppErrorState(
+                message: 'Unable to load chats from Firestore.',
+              );
+            }
+
+            final List<ChatThread> chats = snapshot.data ?? const <ChatThread>[];
+            if (chats.isEmpty) {
+              return const AppEmptyState(
+                icon: Icons.chat_bubble_outline,
+                title: 'No chats yet.',
+                subtitle:
+                    'A chat is automatically created when a learning request is accepted.',
+              );
+            }
 
           return ListView.separated(
             padding: const EdgeInsets.all(20),
@@ -127,7 +110,8 @@ class ChatsScreen extends StatelessWidget {
               );
             },
           );
-        },
+          },
+        ),
       ),
     );
   }

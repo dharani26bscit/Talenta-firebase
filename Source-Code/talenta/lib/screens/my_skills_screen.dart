@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/skill_item.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/skill_repository.dart';
+import '../widgets/app_states.dart';
 import 'skill_detail_screen.dart';
 
 class MySkillsScreen extends StatefulWidget {
@@ -121,60 +122,32 @@ class _MySkillsScreenState extends State<MySkillsScreen> {
       appBar: AppBar(
         title: const Text('My Published Skills'),
       ),
-      body: StreamBuilder<List<SkillItem>>(
-        stream: _resolveStream(context),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: AppResponsiveBody(
+        child: StreamBuilder<List<SkillItem>>(
+          stream: _resolveStream(context),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const AppLoadingState(
+                message: 'Loading your published skills...',
+              );
+            }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Unable to load your published skills.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            );
-          }
+            if (snapshot.hasError) {
+              return const AppErrorState(
+                message: 'Unable to load your published skills.',
+              );
+            }
 
-          final List<SkillItem> skills = snapshot.data ?? const [];
-          if (skills.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.workspace_premium_outlined,
-                          size: 36,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No published skills yet.',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Skills you publish in the Create tab will appear here.',
-                          style: theme.textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+            final List<SkillItem> skills = snapshot.data ?? const [];
+            if (skills.isEmpty) {
+              return const AppEmptyState(
+                icon: Icons.workspace_premium_outlined,
+                title: 'No published skills yet.',
+                subtitle:
+                    'Skills you publish in the Create tab will appear here.',
+              );
+            }
 
           return ListView.separated(
             padding: const EdgeInsets.all(20),
@@ -224,7 +197,8 @@ class _MySkillsScreenState extends State<MySkillsScreen> {
               );
             },
           );
-        },
+          },
+        ),
       ),
     );
   }

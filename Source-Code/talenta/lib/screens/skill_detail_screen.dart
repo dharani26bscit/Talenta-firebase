@@ -8,6 +8,7 @@ import '../providers/auth_provider.dart';
 import '../providers/request_provider.dart';
 import '../repositories/favorite_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_states.dart';
 import 'learning_request_form_screen.dart';
 import 'mentor_profile_screen.dart';
 
@@ -112,8 +113,10 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+      body: AppResponsiveBody(
+        maxWidth: 760,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
         children: [
           Container(
             padding: const EdgeInsets.all(24),
@@ -298,6 +301,7 @@ class _SkillDetailScreenState extends State<SkillDetailScreen> {
             label: Text(buttonLabel),
           ),
         ],
+        ),
       ),
     );
   }

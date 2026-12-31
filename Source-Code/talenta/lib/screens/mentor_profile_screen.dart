@@ -10,6 +10,7 @@ import '../repositories/review_repository.dart';
 import '../repositories/skill_repository.dart';
 import '../repositories/user_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_states.dart';
 import '../widgets/skill_card.dart';
 import 'skill_detail_screen.dart';
 
@@ -89,7 +90,8 @@ class MentorProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Mentor Profile'),
       ),
-      body: StreamBuilder<UserProfile?>(
+      body: AppResponsiveBody(
+        child: StreamBuilder<UserProfile?>(
         stream: _resolveProfileStream(),
         builder: (context, profileSnap) {
           final UserProfile? profile = profileSnap.data;
@@ -413,6 +415,7 @@ class MentorProfileScreen extends StatelessWidget {
             },
           );
         },
+        ),
       ),
     );
   }

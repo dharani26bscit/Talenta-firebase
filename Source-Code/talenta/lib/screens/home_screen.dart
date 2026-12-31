@@ -11,6 +11,7 @@ import '../repositories/notification_repository.dart';
 import '../repositories/request_repository.dart';
 import '../repositories/skill_repository.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_states.dart';
 import '../widgets/skill_card.dart';
 import 'chat_detail_screen.dart';
 import 'notifications_screen.dart';
@@ -108,8 +109,9 @@ class _HomeScreenState extends State<HomeScreen> {
           _NotificationBellButton(uid: uid),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+      body: AppResponsiveBody(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -474,6 +476,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
           ),
         ],
+        ),
         ),
       ),
     );

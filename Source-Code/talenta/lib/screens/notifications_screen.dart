@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/app_notification.dart';
 import '../providers/auth_provider.dart';
 import '../repositories/notification_repository.dart';
+import '../widgets/app_states.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({
@@ -72,61 +73,31 @@ class NotificationsScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Notifications'),
       ),
-      body: StreamBuilder<List<AppNotification>>(
-        stream: _resolveStream(context),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+      body: AppResponsiveBody(
+        child: StreamBuilder<List<AppNotification>>(
+          stream: _resolveStream(context),
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const AppLoadingState(message: 'Loading notifications...');
+            }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Unable to load notifications.',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-            );
-          }
+            if (snapshot.hasError) {
+              return const AppErrorState(
+                message: 'Unable to load notifications.',
+              );
+            }
 
-          final List<AppNotification> items =
-              snapshot.data ?? const <AppNotification>[];
-          if (items.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.notifications_none_rounded,
-                          size: 36,
-                          color: colorScheme.primary,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No notifications yet.',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Updates for learning requests, acceptances, rejections, and completed exchanges will appear here.',
-                          style: theme.textTheme.bodyMedium,
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
+            final List<AppNotification> items =
+                snapshot.data ?? const <AppNotification>[];
+            if (items.isEmpty) {
+              return const AppEmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: 'No notifications yet.',
+                subtitle:
+                    'Updates for learning requests, acceptances, rejections, and completed exchanges will appear here.',
+              );
+            }
 
           return ListView.separated(
             padding: const EdgeInsets.all(20),
@@ -166,7 +137,8 @@ class NotificationsScreen extends StatelessWidget {
               );
             },
           );
-        },
+          },
+        ),
       ),
     );
   }
