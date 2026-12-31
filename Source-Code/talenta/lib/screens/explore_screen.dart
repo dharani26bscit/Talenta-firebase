@@ -29,8 +29,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
   SkillSortOrder _sortOrder = SkillSortOrder.newest;
   final Set<String> _favoriteIds = <String>{};
 
-  Future<void> _toggleFavorite(SkillItem skill) async {
-    final bool currentlyFavorite = _favoriteIds.contains(skill.id);
+  Stream<Set<String>> _resolveFavoriteIdsStream(BuildContext context) {
+    if (Firebase.apps.isEmpty) return Stream.value(_favoriteIds);
+    final String uid = AuthScope.maybeOf(context)?.user?.uid ?? '';
+    if (uid.isEmpty) return Stream.value(_favoriteIds);
+    return FavoriteRepository()
+        .watchUserFavorites(uid)
+        .map((items) => items.map((e) => e.skillId).toSet());
+  }
+
+  Future<void> _toggleFavorite(SkillItem skill, bool currentlyFavorite) async {
     setState(() {
       if (currentlyFavorite) {
         _favoriteIds.remove(skill.id);
@@ -271,32 +279,43 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final int crossAxisCount =
-                              constraints.maxWidth >= 720 ? 3 : 2;
-                          return GridView.builder(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              mainAxisExtent: 196,
-                            ),
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final SkillItem skill = filtered[index];
-                              return SkillCard(
-                                title: skill.title,
-                                mentorName: skill.mentorName,
-                                category: skill.category,
-                                rating: skill.rating,
-                                imageIcon:
-                                    SkillItem.iconForCategory(skill.category),
-                                isFavorite: _favoriteIds.contains(skill.id),
-                                onToggleFavorite: () => _toggleFavorite(skill),
-                                onTap: () => _showSkillDetails(skill),
+                      child: StreamBuilder<Set<String>>(
+                        stream: _resolveFavoriteIdsStream(context),
+                        builder: (context, favSnap) {
+                          final Set<String> favIds =
+                              favSnap.data ?? _favoriteIds;
+                          return LayoutBuilder(
+                            builder: (context, constraints) {
+                              final int crossAxisCount =
+                                  constraints.maxWidth >= 720 ? 3 : 2;
+                              return GridView.builder(
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                                gridDelegate:
+                                    SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                  mainAxisExtent: 196,
+                                ),
+                                itemCount: filtered.length,
+                                itemBuilder: (context, index) {
+                                  final SkillItem skill = filtered[index];
+                                  final bool isFav = favIds.contains(skill.id);
+                                  return SkillCard(
+                                    title: skill.title,
+                                    mentorName: skill.mentorName,
+                                    category: skill.category,
+                                    rating: skill.rating,
+                                    imageIcon: SkillItem.iconForCategory(
+                                      skill.category,
+                                    ),
+                                    isFavorite: isFav,
+                                    onToggleFavorite: () =>
+                                        _toggleFavorite(skill, isFav),
+                                    onTap: () => _showSkillDetails(skill),
+                                  );
+                                },
                               );
                             },
                           );

@@ -26,11 +26,14 @@ class ChatRepository {
   Stream<List<ChatThread>> watchUserChats(String userId) {
     return _chats
         .where('participantIds', arrayContains: userId)
-        .orderBy('updatedAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => ChatThread.fromMap(doc.id, doc.data()))
-            .toList());
+        .map((snap) {
+      final List<ChatThread> list = snap.docs
+          .map((doc) => ChatThread.fromMap(doc.id, doc.data()))
+          .toList();
+      list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      return list;
+    });
   }
 
   Stream<List<ChatMessage>> watchMessages(String chatId) {

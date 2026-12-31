@@ -15,11 +15,14 @@ class NotificationRepository {
   Stream<List<AppNotification>> watchUserNotifications(String userId) {
     return _notifications
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => AppNotification.fromMap(doc.id, doc.data()))
-            .toList());
+        .map((snap) {
+      final List<AppNotification> list = snap.docs
+          .map((doc) => AppNotification.fromMap(doc.id, doc.data()))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
   }
 
   Future<void> createNotification(AppNotification notification) async {

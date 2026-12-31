@@ -15,11 +15,14 @@ class FavoriteRepository {
   Stream<List<FavoriteItem>> watchUserFavorites(String userId) {
     return _favorites
         .where('userId', isEqualTo: userId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs
-            .map((doc) => FavoriteItem.fromMap(doc.id, doc.data()))
-            .toList());
+        .map((snap) {
+      final List<FavoriteItem> list = snap.docs
+          .map((doc) => FavoriteItem.fromMap(doc.id, doc.data()))
+          .toList();
+      list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      return list;
+    });
   }
 
   Future<void> addFavorite(FavoriteItem item) async {
