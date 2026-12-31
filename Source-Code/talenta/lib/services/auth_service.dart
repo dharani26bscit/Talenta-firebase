@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/user_profile.dart';
 import '../repositories/user_repository.dart';
+import 'demo_seed_service.dart';
 
 class AuthService {
   AuthService({
@@ -80,33 +81,30 @@ class AuthService {
   }
 
   Future<UserCredential> signInWithDemoAccount() async {
+    UserCredential credential;
     try {
-      return await signIn(email: demoEmail, password: demoPassword);
+      credential = await signIn(email: demoEmail, password: demoPassword);
     } on FirebaseAuthException catch (e) {
       if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
-        final UserCredential credential = await signUp(
+        credential = await signUp(
           name: demoName,
           email: demoEmail,
           password: demoPassword,
         );
-        final User? user = credential.user;
-        if (user != null) {
-          await _userRepository.saveUserProfile(
-            UserProfile(
-              uid: user.uid,
-              name: demoName,
-              email: demoEmail,
-              bio: 'Exploring Talenta with the official demo account.',
-              skillsOffered: const ['Flutter Architecture', 'UI/UX Design'],
-              skillsLearning: const ['Spanish', 'Music Theory'],
-              createdAt: DateTime.now(),
-            ),
-          );
-        }
-        return credential;
+      } else {
+        rethrow;
       }
-      rethrow;
     }
+
+    final User? user = credential.user;
+    if (user != null) {
+      await DemoSeedService().seedDemoData(
+        demoUid: user.uid,
+        demoName: demoName,
+        demoEmail: demoEmail,
+      );
+    }
+    return credential;
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {
