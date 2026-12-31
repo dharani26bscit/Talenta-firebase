@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Users collection: signed-in users can read mentor profiles;
+    // only the user can write their own profile document.
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.name is string
+        && request.resource.data.email is string;
+      allow delete: if isOwner(userId);
+    }
+
+    // Skills collection: signed-in users can browse skills;
+    // only the skill owner can create, update, or delete their own skills.
+    match /skills/{skillId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.category is string;
+      allow update, delete: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Requests collection: only learner or mentor can read;
+    // only learner can create Pending requests;
+    // only mentor can Accept/Reject Pending;
+    // only mentor or learner can mark Accepted as Completed.
+    match /requests/{requestId} {
+      allow read: if isSignedIn()
+        && (resource.data.learnerUid == request.auth.uid
+            || resource.data.mentorId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.learnerUid == request.auth.uid
+        && request.resource.data.status == 'Pending'
+        && request.resource.data.skillTitle is string;
+
+      allow update: if isSignedIn() && (
+        (resource.data.status == 'Pending'
+          && resource.data.mentorId == request.auth.uid
+          && request.resource.data.status in ['Accepted', 'Rejected'])
+        ||
+        (resource.data.status == 'Accepted'
+          && (resource.data.mentorId == request.auth.uid
+              || resource.data.learnerUid == request.auth.uid)
+          && request.resource.data.status == 'Completed')
+      );
+
+      allow delete: if isSignedIn()
+        && resource.data.learnerUid == request.auth.uid
+        && resource.data.status == 'Pending';
+    }
+
+    // Chats collection & messages subcollection: only chat participants can access.
+    match /chats/{chatId} {
+      allow read: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+      allow create: if isSignedIn()
+        && request.auth.uid in request.resource.data.participantIds;
+      allow update: if isSignedIn()
+        && request.auth.uid in resource.data.participantIds;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds;
+        allow create: if isSignedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participantIds
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string;
+        allow update, delete: if false;
+      }
+    }
+
+    // Favorites collection: strictly private to the owning user.
+    match /favorites/{favoriteId} {
+      allow read, delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create, update: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Notifications collection: recipient can read/mark read/delete;
+    // signed-in participants can create notifications.
+    match /notifications/{notificationId} {
+      allow read, update, delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId is string
+        && request.resource.data.title is string;
+    }
+
+    // Reviews collection: signed-in users can read; learner can submit 1-5 star review.
+    match /reviews/{reviewId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && request.resource.data.learnerUid == request.auth.uid
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5;
+      allow delete: if false;
+    }
+  }
+}

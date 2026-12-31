@@ -2,3 +2,7 @@ create_in_app_firestore_notifications_for_requests,acceptances,rejections_and_co
 git_commit_-m_[RSHIFT]'propt[BACKSPACE][BACKSPACE]mpt4[BACKSPACE]34-notifications[RSHIFT]'
 fi[BACKSPACE][BACKSPACE]git_push
 display_skills_offered,skills_learning,active_request_and_completed_exchanges_using_firestore_s[BACKSPACE]datagit_add_.
+git_commit_-m_[RSHIFT]'prompt5[BACKSPACE]35-dashboard[RSHIFT]'
+git_push
+display_recent_skill_offers.[BACKSPACE],request_updates,chat_activity_and_completed_c[BACKSPACE]exchanges
+got[BACKSPACE][BACKSPACE]it_add_.
