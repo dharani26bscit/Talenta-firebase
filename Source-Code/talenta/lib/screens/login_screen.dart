@@ -8,7 +8,12 @@ import 'main_shell.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.onDemoSignIn,
+  });
+
+  final Future<void> Function()? onDemoSignIn;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -59,6 +64,46 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Unable to sign in. Please try again.')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _signInDemo() async {
+    setState(() => _isLoading = true);
+    try {
+      if (widget.onDemoSignIn != null) {
+        await widget.onDemoSignIn!();
+      } else {
+        final AppAuthProvider? authProvider = AuthScope.maybeOf(context);
+        if (authProvider != null) {
+          await authProvider.signInWithDemoAccount();
+        } else {
+          await AuthService().signInWithDemoAccount();
+        }
+      }
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const MainShell()),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            e.message ?? 'Demo sign in failed. Please try again.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to sign in with demo account.'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -327,6 +372,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     )
                                   : const Text('Sign In'),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _isLoading ? null : _signInDemo,
+                              icon: const Icon(Icons.explore_outlined),
+                              label: const Text('Explore Demo Account'),
                             ),
                           ],
                         ),

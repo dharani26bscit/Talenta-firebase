@@ -13,3 +13,16 @@ git_commit_-m_[RSHIFT]'promt[BACKSPACE]pt2[BACKSPACE]37-security_rules[RSHIFT]'
 git_push
 improve_all_screens_,notifications,[BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE][BACKSPACE]buttons,navigations.[BACKSPACE],responsiveness,loadig[BACKSPACE]ng_indicators,icons_and_empty_states
 git_add_.
+git_cp[BACKSPACE]ommit_-m_[RSHIFT]'prompt38-polish[RSHIFT]'
+git_push
+run_flutter_pub_get,flutter_analu[BACKSPACE]yze,[BACKSPACE]_and_flutter_test,and_update_readme_fir_[BACKSPACE][BACKSPACE]x_errors_with_all_five_,aa[BACKSPACE][BACKSPACE][BACKSPACE]mandatory_sections
+git_add_.
+git_commit_-m_[RSHIFT]'prompt39-testing_and_readme[RSHIFT]'
+git_push
+build_the_release_android_apk_and_copy_ir[BACKSPACE]t_to_common-template/apk/[CAPSLOCK]T[CAPSLOCK]alenta.apk.er[BACKSPACE][BACKSPACE]verify_its_existance_and_size
+complete_3_steps
+flur[BACKSPACE]tter_run_d_-chor[BACKSPACE][BACKSPACE]romw[BACKSPACE]e
+flutter_run_-d_chrome
+cd_source-code
+flutter_pub_get
+flutter_run_-d_chrome

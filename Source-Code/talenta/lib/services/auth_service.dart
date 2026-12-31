@@ -10,6 +10,10 @@ class AuthService {
   })  : _auth = auth ?? FirebaseAuth.instance,
         _userRepository = userRepository ?? UserRepository();
 
+  static const String demoEmail = 'demo@talenta.app';
+  static const String demoPassword = 'TalentaDemo@2026';
+  static const String demoName = 'Talenta Demo';
+
   final FirebaseAuth _auth;
   final UserRepository _userRepository;
 
@@ -73,6 +77,36 @@ class AuthService {
     }
 
     return credential;
+  }
+
+  Future<UserCredential> signInWithDemoAccount() async {
+    try {
+      return await signIn(email: demoEmail, password: demoPassword);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found' || e.code == 'invalid-credential') {
+        final UserCredential credential = await signUp(
+          name: demoName,
+          email: demoEmail,
+          password: demoPassword,
+        );
+        final User? user = credential.user;
+        if (user != null) {
+          await _userRepository.saveUserProfile(
+            UserProfile(
+              uid: user.uid,
+              name: demoName,
+              email: demoEmail,
+              bio: 'Exploring Talenta with the official demo account.',
+              skillsOffered: const ['Flutter Architecture', 'UI/UX Design'],
+              skillsLearning: const ['Spanish', 'Music Theory'],
+              createdAt: DateTime.now(),
+            ),
+          );
+        }
+        return credential;
+      }
+      rethrow;
+    }
   }
 
   Future<void> sendPasswordResetEmail({required String email}) async {

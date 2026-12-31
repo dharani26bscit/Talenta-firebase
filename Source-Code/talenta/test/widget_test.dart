@@ -20,6 +20,7 @@ import 'package:talenta/screens/edit_profile_screen.dart';
 import 'package:talenta/screens/explore_screen.dart';
 import 'package:talenta/screens/home_screen.dart';
 import 'package:talenta/screens/learning_request_form_screen.dart';
+import 'package:talenta/screens/login_screen.dart';
 import 'package:talenta/screens/main_shell.dart';
 import 'package:talenta/screens/mentor_profile_screen.dart';
 import 'package:talenta/screens/my_skills_screen.dart';
@@ -49,6 +50,7 @@ void main() {
     expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
 
     // Sign Up button navigates to SignupScreen.
+    await tester.ensureVisible(find.text('Sign Up'));
     await tester.tap(find.text('Sign Up'));
     await tester.pumpAndSettle();
     expect(find.text('Create Account'), findsOneWidget);
@@ -1490,5 +1492,30 @@ void main() {
     await tester.tap(find.text('New Learning Request'));
     await tester.pump();
     expect(markedReadId, 'n1');
+  });
+
+  testWidgets('LoginScreen Explore Demo Account signs in and navigates to MainShell', (
+    WidgetTester tester,
+  ) async {
+    bool demoSignedIn = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(
+          onDemoSignIn: () async {
+            demoSignedIn = true;
+          },
+        ),
+      ),
+    );
+
+    expect(find.text('Explore Demo Account'), findsOneWidget);
+    await tester.ensureVisible(find.text('Explore Demo Account'));
+    await tester.tap(find.text('Explore Demo Account'));
+    await tester.pumpAndSettle();
+
+    expect(demoSignedIn, isTrue);
+    expect(find.text('Welcome to Talenta'), findsOneWidget);
   });
 }

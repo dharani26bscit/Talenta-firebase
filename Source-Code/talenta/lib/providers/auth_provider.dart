@@ -97,6 +97,15 @@ class AppAuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> signInWithDemoAccount() async {
+    _setBusy(true);
+    try {
+      await _resolvedAuthService.signInWithDemoAccount();
+    } finally {
+      _setBusy(false);
+    }
+  }
+
   Future<void> sendPasswordResetEmail({required String email}) async {
     _setBusy(true);
     try {
