@@ -5,14 +5,29 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isDemoUser() {
+      return isSignedIn() && request.auth.token.email == 'demo@talenta.app';
+    }
+
+    function isRealUser() {
+      return isSignedIn() && request.auth.token.email != 'demo@talenta.app';
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Users collection: signed-in users can read mentor profiles;
-    // only the user can write their own profile document.
+    function isDemoMentorId(id) {
+      return id is string && id.matches('^mentor_.*');
+    }
+
+    // Users collection:
+    // - Real users can read public mentor profiles and write only their own profile.
+    // - Demo user can ONLY read their own profile and seeded demo mentor_* profiles,
+    //   never real users' profiles.
     match /users/{userId} {
-      allow read: if isSignedIn();
+      allow read: if isRealUser()
+        || (isDemoUser() && (userId == request.auth.uid || isDemoMentorId(userId)));
       allow create, update: if isOwner(userId)
         && request.resource.data.uid == userId
         && request.resource.data.name is string
@@ -20,10 +35,14 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // Skills collection: signed-in users can browse skills;
-    // only the skill owner can create, update, or delete their own skills.
+    // Skills collection:
+    // - Real users can read all skills; demo user can only read demo/own skills.
+    // - Only the skill owner can create, update, or delete their own skills.
     match /skills/{skillId} {
-      allow read: if isSignedIn();
+      allow read: if isRealUser()
+        || (isDemoUser()
+            && (resource.data.ownerId == request.auth.uid
+                || isDemoMentorId(resource.data.ownerId)));
       allow create: if isSignedIn()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.title is string
@@ -32,10 +51,10 @@ service cloud.firestore {
         && resource.data.ownerId == request.auth.uid;
     }
 
-    // Requests collection: only learner or mentor can read;
-    // only learner can create Pending requests;
-    // only mentor can Accept/Reject Pending;
-    // only mentor or learner can mark Accepted as Completed.
+    // Requests collection:
+    // - Only learner or mentor can read their own requests.
+    // - Demo user can only create requests targeting demo mentors (mentor_*) or open requests,
+    //   protecting real users from demo requests.
     match /requests/{requestId} {
       allow read: if isSignedIn()
         && (resource.data.learnerUid == request.auth.uid
@@ -44,7 +63,11 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.learnerUid == request.auth.uid
         && request.resource.data.status == 'Pending'
-        && request.resource.data.skillTitle is string;
+        && request.resource.data.skillTitle is string
+        && (isRealUser()
+            || isDemoMentorId(request.resource.data.mentorId)
+            || request.resource.data.mentorId == request.auth.uid
+            || request.resource.data.mentorId == '');
 
       allow update: if isSignedIn() && (
         (resource.data.status == 'Pending'
@@ -62,7 +85,7 @@ service cloud.firestore {
         && resource.data.status == 'Pending';
     }
 
-    // Chats collection & messages subcollection: only chat participants can access.
+    // Chats collection & messages subcollection: strictly restricted to participants.
     match /chats/{chatId} {
       allow read: if isSignedIn()
         && request.auth.uid in resource.data.participantIds;
@@ -91,19 +114,28 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid;
     }
 
-    // Notifications collection: recipient can read/mark read/delete;
-    // signed-in participants can create notifications.
+    // Notifications collection:
+    // - Only recipient can read/mark read/delete.
+    // - Demo user can only create notifications for themselves or demo mentors.
     match /notifications/{notificationId} {
       allow read, update, delete: if isSignedIn()
         && resource.data.userId == request.auth.uid;
       allow create: if isSignedIn()
         && request.resource.data.userId is string
-        && request.resource.data.title is string;
+        && request.resource.data.title is string
+        && (isRealUser()
+            || request.resource.data.userId == request.auth.uid
+            || isDemoMentorId(request.resource.data.userId));
     }
 
-    // Reviews collection: signed-in users can read; learner can submit 1-5 star review.
+    // Reviews collection:
+    // - Real users can read all reviews; demo user can only read demo/own reviews.
+    // - Only the learner can submit 1-5 star reviews.
     match /reviews/{reviewId} {
-      allow read: if isSignedIn();
+      allow read: if isRealUser()
+        || (isDemoUser()
+            && (resource.data.learnerUid == request.auth.uid
+                || isDemoMentorId(resource.data.mentorId)));
       allow create, update: if isSignedIn()
         && request.resource.data.learnerUid == request.auth.uid
         && request.resource.data.rating >= 1
