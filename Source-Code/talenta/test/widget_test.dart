@@ -655,6 +655,7 @@ void main() {
       MaterialApp(
         theme: AppTheme.light,
         home: ProfileScreen(
+          currentUid: 'u1',
           profileStream: profileStream,
           offeredSkillsStream: Stream.value(const [
             SkillItem(
@@ -675,6 +676,17 @@ void main() {
               category: 'Music',
               learnerUid: 'u1',
               learnerName: 'Aarav Menon',
+              status: 'Pending',
+            ),
+            LearnRequest(
+              id: 'r2',
+              skillId: 's3',
+              skillTitle: 'Watercolor Basics',
+              mentorName: 'Maya Lin',
+              category: 'Art',
+              learnerUid: 'u1',
+              learnerName: 'Aarav Menon',
+              status: 'Completed',
             ),
           ]),
         ),
@@ -685,13 +697,16 @@ void main() {
     expect(find.byIcon(Icons.person_outline), findsOneWidget);
     expect(find.text('Aarav Menon'), findsOneWidget);
     expect(find.text('aarav@talenta.app'), findsOneWidget);
-    expect(find.text('Flutter mentor and UI enthusiast.'), findsOneWidget);
-    expect(find.text('Skills Offered'), findsOneWidget);
-    expect(find.text('Flutter Architecture'), findsOneWidget);
+    expect(find.text('Active Requests'), findsWidgets);
+    expect(find.text('Completed Exchanges'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Watercolor Basics'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Watercolor Basics'), findsWidgets);
+    expect(find.text('Acoustic Guitar'), findsWidgets);
     expect(find.text('Dart Mastery'), findsOneWidget);
-    expect(find.text('Skills Learning'), findsOneWidget);
-    expect(find.text('Digital Illustration'), findsOneWidget);
-    expect(find.text('Acoustic Guitar'), findsOneWidget);
   });
 
   testWidgets('EditProfileScreen updates name, bio, and skills', (

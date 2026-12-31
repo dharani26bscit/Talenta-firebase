@@ -22,11 +22,13 @@ class ProfileScreen extends StatelessWidget {
     this.profileStream,
     this.offeredSkillsStream,
     this.learningRequestsStream,
+    this.currentUid,
   });
 
   final Stream<UserProfile?>? profileStream;
   final Stream<List<SkillItem>>? offeredSkillsStream;
   final Stream<List<LearnRequest>>? learningRequestsStream;
+  final String? currentUid;
 
   Stream<UserProfile?> _resolveProfileStream(
     BuildContext context,
@@ -119,7 +121,7 @@ class ProfileScreen extends StatelessWidget {
     final AppAuthProvider? authProvider = AuthScope.maybeOf(context);
     final User? authUser = authProvider?.user ??
         (Firebase.apps.isNotEmpty ? FirebaseAuth.instance.currentUser : null);
-    final String uid = authUser?.uid ?? '';
+    final String uid = currentUid ?? authUser?.uid ?? '';
 
     return Scaffold(
       appBar: AppBar(
@@ -145,209 +147,338 @@ class ProfileScreen extends StatelessWidget {
               ? username.substring(0, 1).toUpperCase()
               : 'T';
 
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Row(
+          return StreamBuilder<List<SkillItem>>(
+            stream: _resolveOfferedStream(uid),
+            builder: (context, offeredSnap) {
+              final Set<String> offeredTitles = <String>{
+                ...?profile?.skillsOffered,
+                ...(offeredSnap.data ?? const <SkillItem>[])
+                    .map((s) => s.title),
+              };
+
+              return StreamBuilder<List<LearnRequest>>(
+                stream: _resolveLearningStream(),
+                builder: (context, requestsSnap) {
+                  final List<LearnRequest> allRequests =
+                      requestsSnap.data ?? const <LearnRequest>[];
+                  final List<LearnRequest> userRequests = uid.isEmpty
+                      ? allRequests
+                      : allRequests
+                          .where(
+                            (r) =>
+                                r.isLearner(uid) ||
+                                r.isMentor(uid: uid, userName: username),
+                          )
+                          .toList();
+
+                  final Iterable<LearnRequest> myLearningRequests = uid.isEmpty
+                      ? allRequests
+                      : allRequests.where((r) => r.isLearner(uid));
+                  final Set<String> learningTitles = <String>{
+                    ...?profile?.skillsLearning,
+                    ...myLearningRequests.map((r) => r.skillTitle),
+                  };
+
+                  final List<LearnRequest> activeRequests = userRequests
+                      .where(
+                        (r) =>
+                            r.statusEnum == RequestStatus.pending ||
+                            r.statusEnum == RequestStatus.accepted,
+                      )
+                      .toList();
+                  final List<LearnRequest> completedExchanges = userRequests
+                      .where((r) => r.statusEnum == RequestStatus.completed)
+                      .toList();
+
+                  return ListView(
+                    padding: const EdgeInsets.all(20),
                     children: [
-                      // Profile photo placeholder
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.primarySeed,
-                              AppTheme.secondaryPurple,
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      AppTheme.primarySeed,
+                                      AppTheme.secondaryPurple,
+                                    ],
+                                  ),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 30,
+                                  backgroundColor: colorScheme.primaryContainer,
+                                  foregroundColor:
+                                      colorScheme.onPrimaryContainer,
+                                  child: profile?.photoUrl.isNotEmpty == true
+                                      ? Text(
+                                          initials,
+                                          style: theme.textTheme.titleLarge,
+                                        )
+                                      : const Icon(
+                                          Icons.person_outline,
+                                          size: 30,
+                                        ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      username,
+                                      style: theme.textTheme.titleLarge,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      email,
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Edit profile',
+                                onPressed: () {
+                                  final UserProfile target = profile ??
+                                      UserProfile(
+                                        uid: uid,
+                                        name: username,
+                                        email: email,
+                                        createdAt: DateTime.now(),
+                                      );
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          EditProfileScreen(profile: target),
+                                    ),
+                                  );
+                                },
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
                             ],
                           ),
                         ),
-                        child: CircleAvatar(
-                          radius: 30,
-                          backgroundColor: colorScheme.primaryContainer,
-                          foregroundColor: colorScheme.onPrimaryContainer,
-                          child: profile?.photoUrl.isNotEmpty == true
-                              ? Text(
-                                  initials,
-                                  style: theme.textTheme.titleLarge,
-                                )
-                              : const Icon(Icons.person_outline, size: 30),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MetricTile(
+                              label: 'Skills Offered',
+                              count: offeredTitles.length,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MetricTile(
+                              label: 'Skills Learning',
+                              count: learningTitles.length,
+                              color: colorScheme.secondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _MetricTile(
+                              label: 'Active Requests',
+                              count: activeRequests.length,
+                              color: colorScheme.tertiary,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _MetricTile(
+                              label: 'Completed Exchanges',
+                              count: completedExchanges.length,
+                              color: colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    'Bio',
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  if (profile != null)
+                                    IconButton(
+                                      tooltip: 'Edit bio',
+                                      onPressed: () =>
+                                          _editBio(context, profile),
+                                      icon: const Icon(
+                                        Icons.edit_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(bio, style: theme.textTheme.bodyMedium),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
+                      const SizedBox(height: 16),
+                      _SkillsChipCard(
+                        title: 'Skills Offered',
+                        icon: Icons.workspace_premium_outlined,
+                        emptyText: 'No skills offered yet.',
+                        items: offeredTitles.toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      _SkillsChipCard(
+                        title: 'Skills Learning',
+                        icon: Icons.school_outlined,
+                        emptyText: 'No skills in learning list yet.',
+                        items: learningTitles.toList(),
+                      ),
+                      const SizedBox(height: 16),
+                      _ExchangeListCard(
+                        title: 'Active Requests',
+                        icon: Icons.pending_actions_outlined,
+                        emptyText: 'No active requests right now.',
+                        requests: activeRequests,
+                      ),
+                      const SizedBox(height: 16),
+                      _ExchangeListCard(
+                        title: 'Completed Exchanges',
+                        icon: Icons.task_alt_rounded,
+                        emptyText: 'No completed exchanges yet.',
+                        requests: completedExchanges,
+                      ),
+                      const SizedBox(height: 16),
+                      Card(
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(username, style: theme.textTheme.titleLarge),
-                            const SizedBox(height: 4),
-                            Text(
-                              email,
-                              style: theme.textTheme.bodyMedium,
+                            ListTile(
+                              leading: Icon(
+                                Icons.workspace_premium_outlined,
+                                color: colorScheme.primary,
+                              ),
+                              title: const Text('My Published Skills'),
+                              subtitle:
+                                  const Text('View, edit, or delete your skills'),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const MySkillsScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const Divider(),
+                            ListTile(
+                              leading: Icon(
+                                Icons.favorite_outline,
+                                color: colorScheme.secondary,
+                              ),
+                              title: const Text('Saved Skills'),
+                              subtitle:
+                                  const Text('Your favorite skills in Firestore'),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const SavedSkillsScreen(),
+                                  ),
+                                );
+                              },
+                            ),
+                            const Divider(),
+                            ListTile(
+                              leading: Icon(
+                                Icons.verified_user_outlined,
+                                color: colorScheme.primary,
+                              ),
+                              title: const Text('Account & Security'),
+                              subtitle:
+                                  const Text('Persistent Firebase Auth session'),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () {},
+                            ),
+                            const Divider(),
+                            ListTile(
+                              leading: Icon(
+                                Icons.cloud_done_outlined,
+                                color: colorScheme.secondary,
+                              ),
+                              title: const Text('Cloud Sync'),
+                              subtitle:
+                                  const Text('Cloud Firestore profile synced'),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: () {},
+                            ),
+                            const Divider(),
+                            ListTile(
+                              leading:
+                                  Icon(Icons.logout, color: colorScheme.error),
+                              title: const Text('Log Out'),
+                              onTap: () => _signOut(context),
                             ),
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Edit profile',
-                        onPressed: () {
-                          final UserProfile target = profile ??
-                              UserProfile(
-                                uid: uid,
-                                name: username,
-                                email: email,
-                                createdAt: DateTime.now(),
-                              );
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  EditProfileScreen(profile: target),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.edit_outlined),
-                      ),
                     ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('Bio', style: theme.textTheme.titleMedium),
-                          if (profile != null)
-                            IconButton(
-                              tooltip: 'Edit bio',
-                              onPressed: () => _editBio(context, profile),
-                              icon: const Icon(Icons.edit_outlined, size: 20),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(bio, style: theme.textTheme.bodyMedium),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              StreamBuilder<List<SkillItem>>(
-                stream: _resolveOfferedStream(uid),
-                builder: (context, offeredSnap) {
-                  final Set<String> offeredTitles = <String>{
-                    ...?profile?.skillsOffered,
-                    ...(offeredSnap.data ?? const <SkillItem>[])
-                        .map((s) => s.title),
-                  };
-                  return _SkillsChipCard(
-                    title: 'Skills Offered',
-                    icon: Icons.workspace_premium_outlined,
-                    emptyText: 'No skills offered yet.',
-                    items: offeredTitles.toList(),
                   );
                 },
-              ),
-              const SizedBox(height: 16),
-              StreamBuilder<List<LearnRequest>>(
-                stream: _resolveLearningStream(),
-                builder: (context, learningSnap) {
-                  final List<LearnRequest> allRequests =
-                      learningSnap.data ?? const <LearnRequest>[];
-                  final Iterable<LearnRequest> myRequests = uid.isEmpty
-                      ? allRequests
-                      : allRequests.where((r) => r.learnerUid == uid);
-                  final Set<String> learningTitles = <String>{
-                    ...?profile?.skillsLearning,
-                    ...myRequests.map((r) => r.skillTitle),
-                  };
-                  return _SkillsChipCard(
-                    title: 'Skills Learning',
-                    icon: Icons.school_outlined,
-                    emptyText: 'No skills in learning list yet.',
-                    items: learningTitles.toList(),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: Icon(
-                        Icons.workspace_premium_outlined,
-                        color: colorScheme.primary,
-                      ),
-                      title: const Text('My Published Skills'),
-                      subtitle: const Text('View, edit, or delete your skills'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const MySkillsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: Icon(
-                        Icons.favorite_outline,
-                        color: colorScheme.secondary,
-                      ),
-                      title: const Text('Saved Skills'),
-                      subtitle: const Text('Your favorite skills in Firestore'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SavedSkillsScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: Icon(
-                        Icons.verified_user_outlined,
-                        color: colorScheme.primary,
-                      ),
-                      title: const Text('Account & Security'),
-                      subtitle: const Text('Persistent Firebase Auth session'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {},
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: Icon(
-                        Icons.cloud_done_outlined,
-                        color: colorScheme.secondary,
-                      ),
-                      title: const Text('Cloud Sync'),
-                      subtitle: const Text('Cloud Firestore profile synced'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () {},
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: Icon(Icons.logout, color: colorScheme.error),
-                      title: const Text('Log Out'),
-                      onTap: () => _signOut(context),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              );
+            },
           );
         },
+      ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$count',
+              style: theme.textTheme.headlineSmall?.copyWith(color: color),
+            ),
+            const SizedBox(height: 4),
+            Text(label, style: theme.textTheme.bodyMedium),
+          ],
+        ),
       ),
     );
   }
@@ -394,6 +525,73 @@ class _SkillsChipCard extends StatelessWidget {
                 children: items
                     .map((label) => Chip(label: Text(label)))
                     .toList(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExchangeListCard extends StatelessWidget {
+  const _ExchangeListCard({
+    required this.title,
+    required this.icon,
+    required this.emptyText,
+    required this.requests,
+  });
+
+  final String title;
+  final IconData icon;
+  final String emptyText;
+  final List<LearnRequest> requests;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colorScheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 20, color: colorScheme.primary),
+                const SizedBox(width: 8),
+                Text(title, style: theme.textTheme.titleMedium),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (requests.isEmpty)
+              Text(emptyText, style: theme.textTheme.bodyMedium)
+            else
+              ...requests.map(
+                (req) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              req.skillTitle,
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              '${req.mentorName} • ${req.category}',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Chip(label: Text(req.statusEnum.label)),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),
